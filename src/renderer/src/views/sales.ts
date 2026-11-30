@@ -10,6 +10,8 @@ import { level, state } from '../state'
 import { promptModal, showToast, toastError } from '../ui'
 import type { BookNextNumber, ProductView, SalePayMethod, SaleView } from '../../../shared/types'
 import { money, payLabel, sheetsLabel, splitText, thaiDate, thaiDateTime, todayIso, transferBadge } from './salesCommon'
+import { formatPhone } from '../../../shared/phone'
+import { initCustomerBoxes, refreshCustomers, refreshPhoneFixBanner } from './customers'
 import { refreshItemIndex, saleItemForName, searchItems, type Found, type SaleItemEntry } from '../itemSearch'
 
 interface Line {
@@ -974,7 +976,7 @@ function resetForm(keepDate = true): void {
   const date = keepDate && input('pos-date').value ? input('pos-date').value : todayIso()
   input('pos-date').value = date
   input('pos-time').value = ''
-  for (const id of ['pos-customer', 'pos-contact', 'pos-transfer-amount', 'pos-cash-received', 'pos-transfer-ref', 'pos-transfer-time', 'pos-transfer-phone', 'pos-transfer-name', 'pos-note']) {
+  for (const id of ['pos-customer', 'pos-phone', 'pos-contact', 'pos-transfer-amount', 'pos-cash-received', 'pos-transfer-ref', 'pos-transfer-time', 'pos-transfer-phone', 'pos-transfer-name', 'pos-note']) {
     input(id).value = ''
   }
   input('pos-delivery').value = '0'
@@ -1024,12 +1026,13 @@ async function loadForEdit(id: number): Promise<void> {
     input('pos-date').value = sale.docDate
     input('pos-time').value = sale.docTime ?? ''
     input('pos-customer').value = sale.customerName ?? ''
+    input('pos-phone').value = formatPhone(sale.customerPhone)
     input('pos-contact').value = sale.customerContact ?? ''
     input('pos-delivery').value = String(sale.deliveryFee || 0)
     input('pos-discount').value = String(sale.discount || 0)
     input('pos-transfer-ref').value = sale.transferRef ?? ''
     input('pos-transfer-time').value = sale.transferTime ?? ''
-    input('pos-transfer-phone').value = sale.transferPhone ?? ''
+    input('pos-transfer-phone').value = formatPhone(sale.transferPhone)
     input('pos-transfer-name').value = sale.transferName ?? ''
     input('pos-note').value = sale.note ?? ''
     const method = (['CASH', 'TRANSFER', 'MIXED', 'CREDIT'] as SalePayMethod[]).includes(sale.paymentMethod as SalePayMethod)
@@ -1116,6 +1119,7 @@ async function doSave(): Promise<void> {
       docDate: input('pos-date').value,
       docTime,
       customerName: input('pos-customer').value,
+      customerPhone: input('pos-phone').value,
       customerContact: input('pos-contact').value,
       paymentMethod: pay,
       cashReceived: received > 0 ? received : null,
@@ -1142,6 +1146,7 @@ async function doSave(): Promise<void> {
     })
     await refreshNextNumbers()
     resetForm(true)
+    void refreshCustomers() // the customer just typed is offered on the next bill
     await renderDayList()
     showToast(`${wasEditing ? 'แก้ไข' : 'บันทึก'}บิล ${res.docNumber} แล้ว · ${baht(t.grand)}`)
     // Ready for the next bill: no number to type, straight to the first item.
@@ -1242,7 +1247,7 @@ function dayRowHtml(s: SaleView): string {
        s.sheetCount > 1 ? `<div class="pl-tag no-strike">${esc(sheetsLabel(s))}</div>` : ''
      }</td>
     <td>${esc(s.docTime ?? '')}</td>
-    <td>${esc(s.customerName ?? '')}${s.voided ? `<div class="pl-tag no-strike" style="color:var(--danger);">ยกเลิก: ${esc(s.voidReason ?? '')}</div>` : ''}</td>
+    <td>${esc(s.customerName ?? '')}${s.customerPhone ? `<div class="pl-tag mono no-strike">${esc(formatPhone(s.customerPhone))}</div>` : ''}${s.voided ? `<div class="pl-tag no-strike" style="color:var(--danger);">ยกเลิก: ${esc(s.voidReason ?? '')}</div>` : ''}</td>
     <td class="num">${s.lineCount}</td>
     <td class="num"><b>${money(s.grandTotal)}</b></td>
     <td>${esc(payLabel(s.paymentMethod))}<div class="pl-tag">${esc(splitText(s))}</div></td>
@@ -1347,6 +1352,8 @@ export async function openSaleForEdit(id: number): Promise<void> {
 
 export async function renderSalesView(): Promise<void> {
   void refreshItemIndex() // agreed names + best sellers for the item search
+  void refreshCustomers() // customers from past bills, for the name / phone box
+  void refreshPhoneFixBanner(() => void renderSalesView())
   await refreshNextNumbers()
   if (!editingId && !lines.some((l) => l.description.trim())) suggestDoc()
   await renderDayList()
@@ -1366,6 +1373,8 @@ export function initSales(navigate: (view: string) => void): void {
     }
   })
   input('pos-date').addEventListener('change', () => void renderDayList())
+  // Enter walks name -> phone -> address -> first item (customers.ts).
+  initCustomerBoxes(() => focusCell(0, 'pl-item'))
 
   document.querySelectorAll<HTMLButtonElement>('#pos-pay .pos-pay-btn').forEach((b) =>
     b.addEventListener('click', () => setPay(b.dataset.pay as SalePayMethod))

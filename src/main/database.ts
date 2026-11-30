@@ -428,6 +428,9 @@ function migrateSales(): void {
   // name, both checked against the bank statement.
   add('transfer_phone', 'TEXT')
   add('transfer_name', 'TEXT')
+  // v1.6.17: the customer's phone in its own box (digits only, "/"-joined when
+  // there are two — src/shared/phone.ts). customer_contact is now the address.
+  add('customer_phone', 'TEXT')
 
   // v1.6.3: a note per line ("ปัดจาก 25.50", "แถมให้"). The line's own amount
   // may differ from qty x unit_price when it was rounded by hand.

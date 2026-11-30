@@ -9,6 +9,7 @@ import { $, baht, esc, input, select } from '../format'
 import { level } from '../state'
 import { loadPrinters, runPrint, savePdf } from '../print'
 import { showToast, toastError } from '../ui'
+import { formatPhone } from '../../../shared/phone'
 import type { CashCloseView, DaySummary } from '../../../shared/types'
 import { money, payLabel, sheetsLabel, thaiDate, thaiDateTime, todayIso, transferBadge, TRANSFER_STATUS } from './salesCommon'
 
@@ -251,7 +252,7 @@ export async function renderCashup(): Promise<void> {
         .map(
           (s) => `<tr><td class="mono"><b>${esc(s.docNumber)}</b></td><td>${esc(s.docTime ?? '')}</td>
             <td>${esc(s.customerName ?? '')}</td><td class="num">${money(s.transferAmount)}</td>
-            <td class="mono">${esc(s.transferTime ?? '')}</td><td>${esc(s.transferName ?? '')}${s.transferPhone ? `<div class="pl-tag mono">${esc(s.transferPhone)}</div>` : ''}${
+            <td class="mono">${esc(s.transferTime ?? '')}</td><td>${esc(s.transferName ?? '')}${s.transferPhone ? `<div class="pl-tag mono">${esc(formatPhone(s.transferPhone))}</div>` : ''}${
               s.transferRef ? `<div class="pl-tag">${esc(s.transferRef)}</div>` : ''
             }</td><td>${transferBadge(s.transferStatus)}</td></tr>`
         )

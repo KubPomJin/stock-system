@@ -761,9 +761,22 @@
   .pos-lines .ps-cnt.over{color:var(--warn);font-weight:600;}
   .pl-tag{font-size:12px;margin-top:3px;color:var(--text-secondary);text-decoration:none;}
   .pl-tag.free{color:var(--warn);}
-  #pos-suggest{position:fixed;z-index:90;background:#fff;border:1px solid var(--border-input);border-radius:8px;
+  #pos-suggest,#cust-suggest{position:fixed;z-index:90;background:#fff;border:1px solid var(--border-input);border-radius:8px;
     box-shadow:0 10px 26px rgba(20,24,26,.18);max-height:380px;overflow-y:auto;display:none;}
-  #pos-suggest.open{display:block;}
+  #pos-suggest.open,#cust-suggest.open{display:block;}
+  /* customers from past bills (v1.6.17) */
+  #cust-suggest .ps-price{font-weight:600;}
+  .cs-addr{color:var(--text-secondary);font-size:13.5px;}
+  .cs-uses{font-size:12.5px;color:var(--text-secondary);white-space:nowrap;min-width:48px;text-align:right;}
+  .cs-hint{padding:7px 12px;font-size:12.5px;color:var(--text-secondary);background:var(--bg-subtle);}
+  #pos-phonefix-banner .alert-banner .btn{flex-shrink:0;}
+  .pf-note{padding:12px 18px;font-size:13.5px;color:var(--text-secondary);border-bottom:1px solid var(--border);}
+  table.pf-table{width:100%;border-collapse:collapse;}
+  table.pf-table th{position:sticky;top:0;background:var(--bg-subtle);text-align:left;font-size:13px;padding:9px 10px;border-bottom:1px solid var(--border);z-index:1;}
+  table.pf-table td{padding:7px 10px;border-bottom:1px solid var(--border);vertical-align:middle;font-size:14px;}
+  table.pf-table td.pf-old{color:var(--text-secondary);max-width:280px;}
+  table.pf-table input[type="text"]{width:100%;min-width:130px;height:38px;}
+  table.pf-table .pf-phone{min-width:230px;}
   .ps-opt{padding:9px 12px;display:flex;gap:10px;align-items:baseline;cursor:pointer;border-bottom:1px solid #F0F2F3;}
   .ps-opt.active,.ps-opt:hover{background:var(--accent-soft);}
   .ps-opt .ps-bar{font-family:'JetBrains Mono','Cascadia Mono',Consolas,monospace;font-size:12.5px;color:var(--text-secondary);min-width:100px;}
@@ -1067,8 +1080,8 @@
 
     /* ---- raised surfaces that were plain white ---- */
     html[data-theme="dark"] :is(.combobox-list,.slideover,.login-card,.modal,.preview-dialog,.print-options,
-      .col-picker,.zone-detail,#pos-suggest,.pos-total-box,.pos-sumbar,.st-chip){background:var(--bg-panel);}
-    html[data-theme="dark"] :is(.combobox-list,.slideover,.modal,.preview-dialog,.col-picker,#pos-suggest){
+      .col-picker,.zone-detail,#pos-suggest,#cust-suggest,.pos-total-box,.pos-sumbar,.st-chip){background:var(--bg-panel);}
+    html[data-theme="dark"] :is(.combobox-list,.slideover,.modal,.preview-dialog,.col-picker,#pos-suggest,#cust-suggest){
       border:1px solid var(--border-input);}
     html[data-theme="dark"] #products-table :is(th,td).sticky-col{background:var(--bg-panel);}
     html[data-theme="dark"] #products-table thead th.sticky-col{background:var(--table-head-bg);}
@@ -1141,7 +1154,7 @@
 
     /* ---- shadows and scrims need more weight on a dark page ---- */
     html[data-theme="dark"] :is(.overlay,.modal-backdrop,.preview-backdrop,#sidebar-overlay){background:rgba(0,0,0,.6);}
-    html[data-theme="dark"] :is(.slideover,.modal,.preview-dialog,.pos-sumbar,#pos-suggest,.col-picker,.combobox-list){
+    html[data-theme="dark"] :is(.slideover,.modal,.preview-dialog,.pos-sumbar,#pos-suggest,#cust-suggest,.col-picker,.combobox-list){
       box-shadow:0 18px 48px rgba(0,0,0,.55);}
   }
 
@@ -1803,6 +1816,7 @@
       <!-- ===== ขายหน้าร้าน: คีย์บิลขาย (v1.6.0) ===== -->
       <div class="view" id="view-sales">
         <div id="pos-lock-banner"></div>
+        <div id="pos-phonefix-banner"></div>
         <div class="panel" style="overflow:visible;">
           <div class="panel-head"><h2 id="pos-title">คีย์บิลขาย</h2><span class="panel-head-sub" id="pos-subtitle"></span>
             <div class="panel-actions">
@@ -1817,7 +1831,8 @@
               <div><label>วันที่ขาย</label><input type="date" id="pos-date"></div>
               <div><label>เวลา (ถ้ามี)</label><input type="time" id="pos-time"></div>
               <div style="flex:1;min-width:190px;"><label>ชื่อลูกค้า (ถ้ามี)</label><input type="text" id="pos-customer" autocomplete="off"></div>
-              <div style="flex:1;min-width:170px;"><label>โทร / ที่อยู่ (ถ้ามี)</label><input type="text" id="pos-contact" autocomplete="off"></div>
+              <div style="width:170px;"><label>เบอร์โทร (ถ้ามี)</label><input type="text" id="pos-phone" class="mono" inputmode="tel" placeholder="0XX-XXX-XXXX" autocomplete="off"></div>
+              <div style="flex:1;min-width:170px;"><label>ที่อยู่ (ถ้ามี)</label><input type="text" id="pos-contact" autocomplete="off"></div>
             </div>
             <div class="pos-hint" id="pos-doc-hint"></div>
           </div>
@@ -1846,7 +1861,7 @@
                   <div style="display:flex;gap:6px;"><input type="number" id="pos-cash-received" step="0.01" min="0" style="flex:1;min-width:0;">
                     <button type="button" class="btn small" id="pos-btn-exact" style="height:44px;">พอดี</button></div></div>
                 <div id="pos-f-ttime"><label>เวลาโอน (ตามสลิป)</label><input type="time" id="pos-transfer-time"></div>
-                <div id="pos-f-tphone"><label>เบอร์โทร / พร้อมเพย์</label><input type="text" id="pos-transfer-phone" inputmode="tel" placeholder="เช่น 0812345678" autocomplete="off"></div>
+                <div id="pos-f-tphone"><label>เบอร์โทร / พร้อมเพย์</label><input type="text" id="pos-transfer-phone" inputmode="tel" placeholder="0XX-XXX-XXXX" autocomplete="off"></div>
                 <div id="pos-f-tname"><label>ชื่อผู้โอน (ไว้เช็ก)</label><input type="text" id="pos-transfer-name" placeholder="ชื่อตามสลิป" autocomplete="off"></div>
                 <div id="pos-f-ref"><label>โอนเข้าบัญชี / อ้างอิง (ถ้ามี)</label><input type="text" id="pos-transfer-ref" placeholder="เช่น กสิกร" autocomplete="off"></div>
               </div>
@@ -2344,6 +2359,35 @@
 
 <!-- ขายหน้าร้าน: product suggestions (position:fixed, shared by every line) -->
 <div id="pos-suggest"></div>
+<!-- ขายหน้าร้าน: customers from past bills, under the name / phone box (v1.6.17) -->
+<div id="cust-suggest"></div>
+
+<!-- ขายหน้าร้าน: move phone numbers typed into the name / address box of old bills (v1.6.17) -->
+<div class="preview-backdrop" id="phonefix-modal">
+  <div class="preview-dialog" style="width:min(1180px,96vw);">
+    <div class="preview-head">
+      <h2>ย้ายเบอร์โทรออกจากช่องชื่อ / ที่อยู่</h2>
+      <button class="icon-btn" id="phonefix-close" style="margin-left:auto;" aria-label="ปิด"><i class="ti ti-x" style="font-size:18px;"></i></button>
+    </div>
+    <div class="preview-body" style="background:var(--bg-panel);padding:0;">
+      <div class="pf-note">ตรวจทีละบรรทัด แก้ชื่อ / เบอร์ / ที่อยู่ได้ก่อนยืนยัน · บิลที่ไม่อยากแตะให้เอาเครื่องหมายถูกออก · เปลี่ยนเฉพาะ 3 ช่องนี้ ยอดเงินและรายการในบิลไม่เปลี่ยน</div>
+      <div class="table-scroll"><table class="pf-table">
+        <thead><tr>
+          <th><input type="checkbox" id="phonefix-all" checked aria-label="เลือกทั้งหมด"></th>
+          <th>บิล</th><th>ที่พิมพ์ไว้เดิม</th><th>ชื่อลูกค้า</th><th>เบอร์โทร</th><th>ที่อยู่</th>
+        </tr></thead>
+        <tbody id="phonefix-body"></tbody>
+      </table></div>
+    </div>
+    <div class="preview-foot">
+      <span class="preview-hint" id="phonefix-count"></span>
+      <div style="display:flex;gap:8px;">
+        <button class="btn" id="phonefix-cancel">ยังไม่ย้าย</button>
+        <button class="btn primary" id="phonefix-apply"><i class="ti ti-check"></i>ย้ายเบอร์ของบิลที่เลือก</button>
+      </div>
+    </div>
+  </div>
+</div>
 
 <!-- ขายหน้าร้าน: A4 daily sheet preview. The dialog only SHOWS a copy — the
      copy that is printed is #cashup-print-area below, outside any fixed box. -->

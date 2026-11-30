@@ -8,13 +8,13 @@
 
 ## 1. Get the latest code
 
-Nothing here is merged into `main` yet. The newest work is on the branch `feature/item-names`.
+Nothing here is merged into `main` yet. The newest work is on the branch `feature/customer-phone` (v1.6.17).
 
 ```bash
 cd "D:\Claude Code\Home\Program\stock-system"
 git status                       # make sure there is no unsaved work here first
 git fetch origin
-git checkout feature/item-names
+git checkout feature/customer-phone
 git pull
 npm install
 npm run dev
@@ -22,22 +22,22 @@ npm run dev
 
 If `git status` shows changes on that PC that were never pushed, commit or stash them before `git checkout`.
 
-`npm install` is needed because the versions moved from 1.6.13 to 1.6.16 (no new dependency was added,
-but it also rebuilds `better-sqlite3` for Electron).
+`npm install` is needed because the versions moved from 1.6.13 to 1.6.17 (no new dependency was added,
+and it also rebuilds `better-sqlite3` for Electron).
 
 ## 2. Where everything is
 
 | What | Where |
 |---|---|
 | Repo | https://github.com/KubPomJin/stock-system |
-| Branches (each one is built on the one before) | `main` (v1.6.13) ← `feature/dark-mode` (v1.6.14, PR #1 open) ← `feature/daily-expenses` (v1.6.15) ← `feature/item-names` (v1.6.16) |
-| Latest installer | `G:\My Drive\Home\release update\StockKeep Setup 1.6.16.exe` — includes 1.6.14 + 1.6.15 + 1.6.16 |
+| Branches (each one is built on the one before) | `main` (v1.6.13) ← `feature/dark-mode` (v1.6.14, PR #1 open) ← `feature/daily-expenses` (v1.6.15) ← `feature/item-names` (v1.6.16) ← `feature/customer-phone` (v1.6.17) |
+| Latest installer | `G:\My Drive\Home\release update\StockKeep Setup 1.6.17.exe` — includes 1.6.14 through 1.6.17 |
 | Shop backup used for the analysis | `G:\My Drive\Home\Stock update\stockkeep-backup-2026-11-27_0524.db` |
 
-**To merge:** merging `feature/item-names` into `main` brings all three versions at once
+**To merge:** merging `feature/customer-phone` into `main` brings all four versions at once
 (PR #1 only covers dark mode). Nothing has been merged because the owner wants to use it for real first.
 
-**The shop PC is still on an older version.** Before installing 1.6.16 there: export a backup from
+**The shop PC is still on an older version.** Before installing 1.6.17 there: export a backup from
 the Users page, then run the installer. The database upgrades itself on first start. Never install an
 older version over a newer one.
 
@@ -50,16 +50,23 @@ older version over a newer one.
   suggests the matching stock item, and the owner confirms, fixes or skips. Names can be renamed or undone
   later. The item search on the bill entry page now also finds these agreed names and shows best sellers first.
 
+- **v1.6.17 — customer phone on bills.** Separate phone box that adds the dashes while typing (`0XX-XXX-XXXX`),
+  past customers offered while typing a name or phone, and a review screen that moves phone numbers typed
+  into the name / address boxes of old bills.
+
 Rules for each of these are in `CLAUDE.md` section 6. History is in `CHANGELOG.md`.
 
 ## 4. Still open
+
+> **Update 30 Nov 2026:** phase 2 is done as v1.6.17 (see section 3). Items 1 and 3–5 below are still open.
+> Three more choices in v1.6.17 the owner has not confirmed: no separate customer table (suggestions come from
+> past bills), moving phones is allowed on owner-checked days, and the move has no undo button.
 
 1. **Two choices made for v1.6.16 that the owner has not confirmed** — change them if the owner disagrees:
    - Things sold but not kept in stock (sand, stone, thinner…) are saved as "sale names" with no stock count,
      not as full products.
    - Names can be tidied on days the owner already checked (locked), because no money amount changes.
-2. **Phase 2 (not started):** a separate phone box on the bill, shown as `0XX-XXX-XXXX`; move the 48 phone
-   numbers typed into the name/address boxes (with a list to approve first); remember past customers.
+2. Phase 2 — done in v1.6.17.
 3. **Phase 3 (plan only):** phone-sized web page served by the shop PC over the shop Wi-Fi.
    Needs the server work in `docs/NETWORK-PLAN.md` first.
 4. Staff-level (level 1) login was not tested directly against the new item-names pages.

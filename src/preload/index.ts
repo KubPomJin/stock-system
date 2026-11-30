@@ -112,6 +112,11 @@ const api: Api = {
     advances: (payload) => call('expenses:advances', payload),
     advanceYears: () => call('expenses:advanceYears')
   },
+  customers: {
+    list: () => call('customers:list'),
+    phoneFixes: () => call('customers:phoneFixes'),
+    applyPhoneFixes: (payload) => call('customers:applyPhoneFixes', payload)
+  },
   names: {
     pending: (filter) => call('names:pending', filter),
     apply: (payload) => call('names:apply', payload),

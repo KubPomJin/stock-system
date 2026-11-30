@@ -465,6 +465,39 @@ export interface Api {
     undo(payload: { saleItemId?: number; productId?: number }): Promise<{ lines: number }>
     searchIndex(): Promise<ItemSearchIndex>
   }
+  customers: {
+    list(): Promise<CustomerEntry[]>
+    phoneFixes(): Promise<PhoneFix[]>
+    applyPhoneFixes(payload: PhoneFixPayload): Promise<{ bills: number }>
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Customers on bills (v1.6.17) — built from past bills, there is no table
+// ---------------------------------------------------------------------------
+
+export interface CustomerEntry {
+  name: string
+  phone: string // digits only, '' when never given
+  contact: string // latest address typed for this customer
+  uses: number // bills
+  lastDate: string
+}
+
+// A bill whose name / address box holds a phone number, and the proposed split.
+export interface PhoneFix {
+  id: number
+  docNumber: string
+  docDate: string
+  oldName: string
+  oldContact: string
+  name: string
+  phone: string // digits only
+  contact: string
+}
+
+export interface PhoneFixPayload {
+  fixes: { id: number; name: string; phone: string; contact: string }[]
 }
 
 // ---------------------------------------------------------------------------
@@ -661,7 +694,8 @@ export interface SalePayload {
   docDate: string
   docTime: string
   customerName: string
-  customerContact: string
+  customerPhone?: string // any format; stored as digits only (v1.6.17)
+  customerContact: string // address (was "โทร / ที่อยู่" before v1.6.17)
   paymentMethod: SalePayMethod
   cashReceived: number | null
   transferAmount: number | null // only read for MIXED; TRANSFER = the whole bill
@@ -686,6 +720,7 @@ export interface SaleView {
   docDate: string // falls back to the save date for old tickets without one
   docTime: string | null
   customerName: string | null
+  customerPhone: string | null // digits only, "/"-joined — show with formatPhone()
   customerContact: string | null
   paymentMethod: string | null // null/'' on tickets filled from the old order page
   cashReceived: number | null

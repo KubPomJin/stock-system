@@ -21,6 +21,7 @@ import { handle } from './helpers'
 import { isDayLocked, isIsoDate, round2, thaiDate } from './dayLock'
 import { expenseCashSummary, expenseTotals } from './expenses'
 import { resolveTypedName } from './itemNames'
+import { phoneDigits } from '../../shared/phone'
 import { BOOK_TYPES, counterKey, formatDocNumber, numberInUse, readCounter, syncCounterWithUsedNumber, yearPart } from './orders'
 import type {
   BookNextNumber,
@@ -69,6 +70,7 @@ const SALE_SELECT = `
          ${DAY}             AS docDate,
          o.doc_time         AS docTime,
          o.customer_name    AS customerName,
+         o.customer_phone   AS customerPhone,
          o.customer_contact AS customerContact,
          o.payment_method   AS paymentMethod,
          o.cash_received    AS cashReceived,
@@ -163,11 +165,15 @@ function listSales(filter: SaleFilter, opts: { transfersOnly?: boolean; order?: 
     const like = `%${q}%`
     where.push(
       `(o.doc_number LIKE ? OR o.customer_name LIKE ? OR o.transfer_ref LIKE ? OR o.transfer_note LIKE ?
-        OR o.transfer_phone LIKE ? OR o.transfer_name LIKE ?
+        OR o.transfer_phone LIKE ? OR o.customer_phone LIKE ? OR o.transfer_name LIKE ?
         OR EXISTS (SELECT 1 FROM order_doc_lines l WHERE l.order_id = o.id AND l.description LIKE ?)
         OR EXISTS (SELECT 1 FROM order_doc_sheets s WHERE s.order_id = o.id AND s.doc_number LIKE ?))`
     )
-    args.push(like, like, like, like, like, like, like, like)
+    // Phones are stored as digits only, so "081-234" has to lose its dashes
+    // before it can match. Anything that is not a phone search matches nothing here.
+    const digits = /^[\d\s/-]+$/.test(q) ? q.replace(/\D/g, '') : ''
+    const phoneLike = digits.length >= 3 ? `%${digits}%` : like
+    args.push(like, like, like, like, phoneLike, phoneLike, like, like, like)
   }
   const dir = opts.order === 'asc' ? 'ASC' : 'DESC'
   const sql = `${SALE_SELECT}
@@ -303,6 +309,8 @@ function saveSale(p: SalePayload): { id: number; docNumber: string } {
   // Who sent it (v1.6.9) — likewise only on a bill with a transfer.
   const transferPhone = transferAmount ? String(p.transferPhone ?? '').replace(/[\s-]/g, '') || null : null
   const transferName = transferAmount ? String(p.transferName ?? '').trim() || null : null
+  // The customer's own phone (v1.6.17) — any bill, digits only.
+  const customerPhone = phoneDigits(p.customerPhone) || null
   // The ticket's own time: 'HH:MM' or nothing.
   const docTime = /^\d{2}:\d{2}$/.test(String(p.docTime ?? '').trim()) ? String(p.docTime).trim() : null
 
@@ -352,7 +360,7 @@ function saveSale(p: SalePayload): { id: number; docNumber: string } {
       const keepCheck = newTransfer > 0 && old.transfer_status && Math.abs(old.transfer - newTransfer) < 0.005
       db.prepare(
         `UPDATE order_docs SET
-           doc_number = ?, no_ticket = ?, book_type = ?, doc_date = ?, doc_time = ?, customer_name = ?, customer_contact = ?,
+           doc_number = ?, no_ticket = ?, book_type = ?, doc_date = ?, doc_time = ?, customer_name = ?, customer_phone = ?, customer_contact = ?,
            payment_method = ?, cash_received = ?, cash_change = ?, transfer_amount = ?, transfer_ref = ?, transfer_time = ?,
            transfer_phone = ?, transfer_name = ?,
            note = ?, subtotal = ?, delivery_fee = ?, discount = ?, grand_total = ?,
@@ -368,6 +376,7 @@ function saveSale(p: SalePayload): { id: number; docNumber: string } {
         p.docDate,
         docTime,
         p.customerName?.trim() || null,
+        customerPhone,
         p.customerContact?.trim() || null,
         p.paymentMethod,
         cashReceived,
@@ -397,11 +406,11 @@ function saveSale(p: SalePayload): { id: number; docNumber: string } {
         db
           .prepare(
             `INSERT INTO order_docs
-               (doc_number, no_ticket, book_type, doc_date, doc_time, customer_name, customer_contact,
+               (doc_number, no_ticket, book_type, doc_date, doc_time, customer_name, customer_phone, customer_contact,
                 payment_method, cash_received, cash_change, transfer_amount, transfer_ref, transfer_time,
                 transfer_phone, transfer_name,
                 note, subtotal, delivery_fee, discount, grand_total, transfer_status, created_by)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
           )
           .run(
             docNumber,
@@ -410,6 +419,7 @@ function saveSale(p: SalePayload): { id: number; docNumber: string } {
             p.docDate,
             docTime,
             p.customerName?.trim() || null,
+            customerPhone,
             p.customerContact?.trim() || null,
             p.paymentMethod,
             cashReceived,

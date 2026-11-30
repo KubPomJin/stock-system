@@ -299,7 +299,8 @@ CREATE TABLE order_docs (
     doc_time TEXT,                     -- 'HH:MM'
     customer_code TEXT,
     customer_name TEXT,
-    customer_contact TEXT,             -- ที่อยู่ / โทร
+    customer_contact TEXT,             -- ที่อยู่ (ก่อน v1.6.17 เป็น "ที่อยู่ / โทร")
+    customer_phone TEXT,               -- v1.6.17: เบอร์โทรลูกค้า เก็บแต่ตัวเลข สองเบอร์คั่นด้วย "/"
     delivery_method TEXT,              -- 'DELIVER' | 'PICKUP'
     vehicle_plate TEXT,
     payment_method TEXT,               -- 'CASH' | 'TRANSFER' | 'MIXED' | 'CREDIT' (MIXED since v1.6.0)
