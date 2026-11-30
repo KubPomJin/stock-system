@@ -1,6 +1,6 @@
 # BACKLOG — งานค้างและข้อมูลสำรองของ StockKeep
 
-> อัปเดตล่าสุด: **30 พฤศจิกายน 2569** · เวอร์ชันในโค้ด **v1.6.17** (เฟส 2 เบอร์โทร / ลูกค้าในบิล ทำแล้วบน `feature/customer-phone` — push แล้ว · build แล้ว installer 1.6.17 ขึ้น Drive แล้ว · ยังไม่ merge เข้า main · ค้าง: เฟส 3 แผนมือถือ) · ก่อนหน้า: v1.6.16 (จัดชื่อสินค้าในบิล — เฟส 1 ทำแล้ว **build แล้ว + installer ขึ้น Drive แล้ว** · branch `feature/item-names` ต่อจาก `feature/daily-expenses` ← `feature/dark-mode` (PR #1) · push แล้ว · ยังไม่ merge เข้า main) · **ค้าง: เฟส 2 เบอร์โทร/ลูกค้า · เฟส 3 แผนมือถือ** (รายละเอียดใน HANDOFF)
+> อัปเดตล่าสุด: **30 พฤศจิกายน 2569** · เวอร์ชันในโค้ด **v1.6.17** (เฟส 2 เบอร์โทร / ลูกค้าในบิล ทำแล้วบน `feature/customer-phone` — push แล้ว · build แล้ว installer 1.6.17 ขึ้น Drive แล้ว · merge เข้า main แล้ว (30 พ.ย. 2569) · ค้าง: เฟส 3 แผนมือถือ) · ก่อนหน้า: v1.6.16 (จัดชื่อสินค้าในบิล — เฟส 1 ทำแล้ว **build แล้ว + installer ขึ้น Drive แล้ว** · branch `feature/item-names` ต่อจาก `feature/daily-expenses` ← `feature/dark-mode` (PR #1) · push แล้ว · merge เข้า main แล้ว (30 พ.ย. 2569)) · **ค้าง: เฟส 2 เบอร์โทร/ลูกค้า · เฟส 3 แผนมือถือ** (รายละเอียดใน HANDOFF)
 >
 > ไฟล์นี้ทำไว้กันกรณี **context ของแชตเต็ม** แล้วต้องเปิดแชตใหม่ — อ่านไฟล์นี้คู่กับ
 > `docs/HANDOFF.md` (สถานะระบบ) และ `CHANGELOG.md` (ประวัติทุกเวอร์ชัน) แล้วทำงานต่อได้เลย

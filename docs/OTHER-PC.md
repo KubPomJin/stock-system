@@ -8,13 +8,13 @@
 
 ## 1. Get the latest code
 
-Nothing here is merged into `main` yet. The newest work is on the branch `feature/customer-phone` (v1.6.17).
+Everything is merged into `main` (30 Nov 2026) — `main` is v1.6.17.
 
 ```bash
 cd "D:\Claude Code\Home\Program\stock-system"
 git status                       # make sure there is no unsaved work here first
 git fetch origin
-git checkout feature/customer-phone
+git checkout main
 git pull
 npm install
 npm run dev
@@ -30,12 +30,12 @@ and it also rebuilds `better-sqlite3` for Electron).
 | What | Where |
 |---|---|
 | Repo | https://github.com/KubPomJin/stock-system |
-| Branches (each one is built on the one before) | `main` (v1.6.13) ← `feature/dark-mode` (v1.6.14, PR #1 open) ← `feature/daily-expenses` (v1.6.15) ← `feature/item-names` (v1.6.16) ← `feature/customer-phone` (v1.6.17) |
+| Branch | `main` (v1.6.17). The old branches `feature/dark-mode`, `feature/daily-expenses`, `feature/item-names` and `feature/customer-phone` are all inside `main` now — start new work from `main` |
 | Latest installer | `G:\My Drive\Home\release update\StockKeep Setup 1.6.17.exe` — includes 1.6.14 through 1.6.17 |
 | Shop backup used for the analysis | `G:\My Drive\Home\Stock update\stockkeep-backup-2026-11-27_0524.db` |
 
-**To merge:** merging `feature/customer-phone` into `main` brings all four versions at once
-(PR #1 only covers dark mode). Nothing has been merged because the owner wants to use it for real first.
+**Merged 30 Nov 2026:** PR #1 (dark mode) was merged on GitHub, then `feature/customer-phone`
+(v1.6.15 – v1.6.17) was merged into `main`. The 1.6.17 installer was built from the same code.
 
 **The shop PC is still on an older version.** Before installing 1.6.17 there: export a backup from
 the Users page, then run the installer. The database upgrades itself on first start. Never install an
