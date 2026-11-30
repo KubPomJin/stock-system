@@ -446,6 +446,205 @@ export interface Api {
     topProducts(payload: { dateFrom: string; dateTo: string; limit?: number }): Promise<ProductSalesRow[]>
     productTrend(payload: { year: number; key: string }): Promise<ProductTrendRow[]>
   }
+  expenses: {
+    day(date: string): Promise<ExpenseDay>
+    save(payload: ExpensePayload): Promise<ExpenseView>
+    void(payload: { id: number; reason: string }): Promise<void>
+    restore(id: number): Promise<void>
+    payees(category: ExpenseCategory): Promise<string[]>
+    advances(payload: { year: number; month?: number | null }): Promise<AdvanceReport>
+    advanceYears(): Promise<number[]>
+  }
+  names: {
+    pending(filter: NameFilter): Promise<NamePage>
+    apply(payload: NameApplyPayload): Promise<{ lines: number; name: string }>
+    skip(payload: { names: string[]; skipped: boolean }): Promise<void>
+    items(): Promise<NamedItem[]>
+    renameItem(payload: { id: number; name: string }): Promise<{ lines: number }>
+    updateItem(payload: { id: number; unitName: string; unitPrice: number }): Promise<void>
+    undo(payload: { saleItemId?: number; productId?: number }): Promise<{ lines: number }>
+    searchIndex(): Promise<ItemSearchIndex>
+  }
+  customers: {
+    list(): Promise<CustomerEntry[]>
+    phoneFixes(): Promise<PhoneFix[]>
+    applyPhoneFixes(payload: PhoneFixPayload): Promise<{ bills: number }>
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Customers on bills (v1.6.17) — built from past bills, there is no table
+// ---------------------------------------------------------------------------
+
+export interface CustomerEntry {
+  name: string
+  phone: string // digits only, '' when never given
+  contact: string // latest address typed for this customer
+  uses: number // bills
+  lastDate: string
+}
+
+// A bill whose name / address box holds a phone number, and the proposed split.
+export interface PhoneFix {
+  id: number
+  docNumber: string
+  docDate: string
+  oldName: string
+  oldContact: string
+  name: string
+  phone: string // digits only
+  contact: string
+}
+
+export interface PhoneFixPayload {
+  fixes: { id: number; name: string; phone: string; contact: string }[]
+}
+
+// ---------------------------------------------------------------------------
+// จัดระเบียบชื่อสินค้าในบิล (v1.6.16) — typed bill lines -> one agreed name
+// ---------------------------------------------------------------------------
+
+export interface NameFilter {
+  search?: string
+  showSkipped?: boolean
+  offset?: number
+  limit?: number
+}
+
+// One way a name was typed on bills (exact text, trimmed).
+export interface NameSpelling {
+  name: string
+  lines: number
+  // true = same as the group's main spelling apart from spaces / quotes /
+  // common misspellings; false = only LOOKS alike (could be another item).
+  same: boolean
+}
+
+export interface NameSuggestion {
+  kind: 'product' | 'saleItem'
+  id: number
+  name: string
+  barcode: string | null
+  score: number // 0..1
+  // The WHOLE name is nearly identical (not just the typed words found inside a
+  // longer name) — the only case the page pre-selects for the user.
+  sure: boolean
+}
+
+export interface NameGroup {
+  key: string
+  name: string // most-used spelling
+  lines: number // bill lines over every spelling
+  bills: number
+  spellings: NameSpelling[]
+  units: string // 'ถุง, ตัก'
+  commonUnit: string
+  lastPrice: number // latest price charged in commonUnit
+  priceLow: number
+  priceHigh: number
+  lastSold: string | null
+  skipped: boolean
+  suggestions: NameSuggestion[]
+}
+
+export interface NamePage {
+  groups: NameGroup[]
+  total: number // groups matching the filter
+  pendingNames: number // distinct typed names still unsorted (whole database)
+  pendingLines: number
+  doneLines: number // lines already tidied by this page
+}
+
+export type NameTarget =
+  | { type: 'product'; productId: number }
+  | { type: 'saleItem'; saleItemId: number }
+  | { type: 'new'; name: string; unitName: string; unitPrice: number }
+
+export interface NameApplyPayload {
+  names: string[] // exact typed spellings to tidy
+  target: NameTarget
+}
+
+// An agreed name: either a "sale item" (sold but not stock-counted) or a
+// stock product that typed spellings were pointed at.
+export interface NamedItem {
+  kind: 'saleItem' | 'product'
+  id: number
+  name: string
+  barcode: string | null
+  unitName: string
+  unitPrice: number
+  lines: number // bill lines carrying it
+  tidied: number // of those, lines whose text was changed by the clean-up (can be undone)
+  lastSold: string | null
+  aliases: string[] // other spellings that now lead here
+}
+
+export interface ItemSearchIndex {
+  saleItems: { id: number; name: string; unitName: string; unitPrice: number; aliases: string[]; uses: number }[]
+  productUses: Record<number, number> // product id -> bill lines, for ranking
+  productAliases: Record<number, string[]> // spellings pointed at a stock product
+}
+
+// ---------------------------------------------------------------------------
+// รายจ่ายประจำวัน (v1.6.15) — money paid out during the day (cash_expenses)
+// ---------------------------------------------------------------------------
+
+export type ExpenseCategory = 'FUEL' | 'STOCK' | 'ADVANCE' | 'OTHER'
+export type ExpensePayMethod = 'CASH' | 'CHEQUE'
+
+export interface ExpensePayload {
+  id?: number
+  date: string // YYYY-MM-DD
+  category: ExpenseCategory
+  payMethod: ExpensePayMethod // FUEL and ADVANCE are always CASH (the server forces it)
+  amount: number
+  payee: string // supplier / employee / who was paid — required for STOCK and ADVANCE
+  chequeNo: string // CHEQUE only
+  note: string
+}
+
+export interface ExpenseView {
+  id: number
+  date: string
+  category: ExpenseCategory
+  payMethod: ExpensePayMethod
+  amount: number
+  payee: string | null
+  chequeNo: string | null
+  note: string | null
+  voided: boolean
+  voidReason: string | null
+  createdAt: string
+  createdBy: string | null
+  updatedAt: string | null
+  updatedBy: string | null
+}
+
+export interface ExpenseDay {
+  date: string
+  locked: boolean // owner has checked the day — expenses are read-only
+  lines: ExpenseView[] // voided included
+  count: number // live lines
+  cashTotal: number // out of the drawer
+  chequeTotal: number // paid by cheque (not drawer money)
+  byCategory: { category: ExpenseCategory; cash: number; cheque: number }[]
+}
+
+export interface AdvanceRow {
+  payee: string
+  count: number
+  total: number
+  lastDate: string
+  months: number[] // 12 entries, baht per month
+}
+
+export interface AdvanceReport {
+  year: number
+  month: number | null // null = whole year
+  rows: AdvanceRow[] // biggest total first
+  lines: ExpenseView[] // newest first
+  total: number
 }
 
 // ---------------------------------------------------------------------------
@@ -495,7 +694,8 @@ export interface SalePayload {
   docDate: string
   docTime: string
   customerName: string
-  customerContact: string
+  customerPhone?: string // any format; stored as digits only (v1.6.17)
+  customerContact: string // address (was "โทร / ที่อยู่" before v1.6.17)
   paymentMethod: SalePayMethod
   cashReceived: number | null
   transferAmount: number | null // only read for MIXED; TRANSFER = the whole bill
@@ -520,6 +720,7 @@ export interface SaleView {
   docDate: string // falls back to the save date for old tickets without one
   docTime: string | null
   customerName: string | null
+  customerPhone: string | null // digits only, "/"-joined — show with formatPhone()
   customerContact: string | null
   paymentMethod: string | null // null/'' on tickets filled from the old order page
   cashReceived: number | null
@@ -623,7 +824,13 @@ export interface DaySummary {
   sales: SaleView[] // every ticket of the day, voided included
   gaps: { book: string; numbers: string[]; more: number }[]
   close: CashCloseView | null
-  closeStale: boolean // bills changed after the cash-up was saved
+  closeStale: boolean // bills (or expenses) changed after the cash-up was saved
+  expenseCount: number // live lines on หน้ารายจ่ายประจำวัน for this day
+  expenseItemised: boolean // the day has CASH expense lines: expenseCash replaces the typed "เงินใช้ระหว่างวัน"
+  expenseCash: number // cash total of those lines
+  expenseCheque: number // paid by cheque: shown for information, never subtracted
+  expenseSummary: string // "น้ำมันรถ 500.00 · จ่ายค่าสินค้า 2,000.00"
+  expenseStale: boolean // the saved cash-up subtracted a different expense total
   locked: boolean // owner has checked the day — bills are read-only
 }
 

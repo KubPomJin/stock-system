@@ -103,6 +103,30 @@ const api: Api = {
     topProducts: (payload) => call('sales:topProducts', payload),
     productTrend: (payload) => call('sales:productTrend', payload)
   },
+  expenses: {
+    day: (date) => call('expenses:day', date),
+    save: (payload) => call('expenses:save', payload),
+    void: (payload) => call('expenses:void', payload),
+    restore: (id) => call('expenses:restore', id),
+    payees: (category) => call('expenses:payees', category),
+    advances: (payload) => call('expenses:advances', payload),
+    advanceYears: () => call('expenses:advanceYears')
+  },
+  customers: {
+    list: () => call('customers:list'),
+    phoneFixes: () => call('customers:phoneFixes'),
+    applyPhoneFixes: (payload) => call('customers:applyPhoneFixes', payload)
+  },
+  names: {
+    pending: (filter) => call('names:pending', filter),
+    apply: (payload) => call('names:apply', payload),
+    skip: (payload) => call('names:skip', payload),
+    items: () => call('names:items'),
+    renameItem: (payload) => call('names:renameItem', payload),
+    updateItem: (payload) => call('names:updateItem', payload),
+    undo: (payload) => call('names:undo', payload),
+    searchIndex: () => call('names:searchIndex')
+  },
   orders: {
     nextNumber: (bookType) => call('orders:nextNumber', bookType),
     reserveNumbers: (payload) => call('orders:reserveNumbers', payload),

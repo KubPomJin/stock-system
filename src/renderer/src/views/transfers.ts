@@ -7,6 +7,7 @@
 
 import { $, baht, esc, input } from '../format'
 import { showToast, toastError } from '../ui'
+import { formatPhone } from '../../../shared/phone'
 import type { SaleView, TransferStatus } from '../../../shared/types'
 import { money, thaiDate, thaiDateTime, transferBadge } from './salesCommon'
 
@@ -73,7 +74,7 @@ export async function renderTransfers(): Promise<void> {
       <td>${esc(r.customerName ?? '')}</td>
       <td class="num"><b>${money(r.transferAmount)}</b>${r.paymentMethod === 'MIXED' ? '<div class="pl-tag">(จ่ายสด+โอน)</div>' : ''}</td>
       <td class="mono">${esc(r.transferTime ?? '')}</td>
-      <td>${esc(r.transferName ?? '')}${r.transferPhone ? `<div class="pl-tag mono">${esc(r.transferPhone)}</div>` : ''}${
+      <td>${esc(r.transferName ?? '')}${r.transferPhone ? `<div class="pl-tag mono">${esc(formatPhone(r.transferPhone))}</div>` : ''}${
         r.transferRef ? `<div class="pl-tag">${esc(r.transferRef)}</div>` : ''
       }</td>
       <td>${transferBadge(r.transferStatus)}</td>

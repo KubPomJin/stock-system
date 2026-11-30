@@ -761,9 +761,22 @@
   .pos-lines .ps-cnt.over{color:var(--warn);font-weight:600;}
   .pl-tag{font-size:12px;margin-top:3px;color:var(--text-secondary);text-decoration:none;}
   .pl-tag.free{color:var(--warn);}
-  #pos-suggest{position:fixed;z-index:90;background:#fff;border:1px solid var(--border-input);border-radius:8px;
+  #pos-suggest,#cust-suggest{position:fixed;z-index:90;background:#fff;border:1px solid var(--border-input);border-radius:8px;
     box-shadow:0 10px 26px rgba(20,24,26,.18);max-height:380px;overflow-y:auto;display:none;}
-  #pos-suggest.open{display:block;}
+  #pos-suggest.open,#cust-suggest.open{display:block;}
+  /* customers from past bills (v1.6.17) */
+  #cust-suggest .ps-price{font-weight:600;}
+  .cs-addr{color:var(--text-secondary);font-size:13.5px;}
+  .cs-uses{font-size:12.5px;color:var(--text-secondary);white-space:nowrap;min-width:48px;text-align:right;}
+  .cs-hint{padding:7px 12px;font-size:12.5px;color:var(--text-secondary);background:var(--bg-subtle);}
+  #pos-phonefix-banner .alert-banner .btn{flex-shrink:0;}
+  .pf-note{padding:12px 18px;font-size:13.5px;color:var(--text-secondary);border-bottom:1px solid var(--border);}
+  table.pf-table{width:100%;border-collapse:collapse;}
+  table.pf-table th{position:sticky;top:0;background:var(--bg-subtle);text-align:left;font-size:13px;padding:9px 10px;border-bottom:1px solid var(--border);z-index:1;}
+  table.pf-table td{padding:7px 10px;border-bottom:1px solid var(--border);vertical-align:middle;font-size:14px;}
+  table.pf-table td.pf-old{color:var(--text-secondary);max-width:280px;}
+  table.pf-table input[type="text"]{width:100%;min-width:130px;height:38px;}
+  table.pf-table .pf-phone{min-width:230px;}
   .ps-opt{padding:9px 12px;display:flex;gap:10px;align-items:baseline;cursor:pointer;border-bottom:1px solid #F0F2F3;}
   .ps-opt.active,.ps-opt:hover{background:var(--accent-soft);}
   .ps-opt .ps-bar{font-family:'JetBrains Mono','Cascadia Mono',Consolas,monospace;font-size:12.5px;color:var(--text-secondary);min-width:100px;}
@@ -836,6 +849,77 @@
   /* ---- ตรวจยอดโอน ---- */
   .tr-foot{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 20px;border-top:1px solid var(--border);background:#FAFBFB;}
   tr.tr-day td{background:#F2F5F6;font-size:14px;padding:8px 16px;}
+
+  /* ---- จัดชื่อสินค้าในบิล (v1.6.16) — variables only, so no DARK MODE rules ---- */
+  .ps-opt .ps-bar.ps-sale{font-family:inherit;font-weight:700;color:var(--accent-dark);}
+  .nm-top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:14px 20px;border-bottom:1px solid var(--border);}
+  .nm-progress{flex:1;min-width:220px;}
+  .nm-progress-text{font-size:14px;color:var(--text-secondary);margin-bottom:6px;}
+  .nm-progress-text b{color:var(--text-primary);}
+  .nm-bar{height:10px;border-radius:20px;background:var(--bg-subtle,#EEF1F2);border:1px solid var(--border);overflow:hidden;}
+  .nm-bar i{display:block;height:100%;background:var(--ok);border-radius:20px;}
+  .nm-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 20px;border-bottom:1px solid var(--border);background:var(--bg-subtle,#FAFBFB);}
+  .nm-tools input[type=text]{flex:1;min-width:220px;}
+  .nm-check{display:flex;align-items:center;gap:7px;font-size:14px;font-weight:600;color:var(--text-primary);margin:0;cursor:pointer;white-space:nowrap;}
+  .nm-check input{width:18px;height:18px;margin:0;accent-color:var(--accent);}
+  .nm-card{border-bottom:1px solid var(--border);padding:16px 20px 18px;}
+  .nm-card.skipped{opacity:.6;}
+  .nm-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;}
+  .nm-name{font-size:19px;font-weight:700;}
+  .nm-meta{font-size:13.5px;color:var(--text-secondary);}
+  .nm-step{font-size:13px;font-weight:700;color:var(--text-secondary);margin:14px 0 7px;}
+  .nm-spellings{display:flex;flex-wrap:wrap;gap:6px;}
+  .nm-sp{display:inline-flex;align-items:center;gap:7px;margin:0;padding:6px 11px;border:1px solid var(--border-input);border-radius:6px;
+    background:var(--bg-panel);font-size:14.5px;font-weight:600;color:var(--text-primary);cursor:pointer;}
+  .nm-sp input{width:17px;height:17px;margin:0;accent-color:var(--accent);}
+  .nm-sp small{font-weight:500;color:var(--text-secondary);font-size:12.5px;}
+  .nm-sp.maybe{border-style:dashed;}
+  .nm-sp.maybe em{font-style:normal;font-size:12px;font-weight:700;color:var(--warn);}
+  .nm-choices{display:flex;flex-direction:column;gap:6px;}
+  .nm-choice{display:flex;align-items:center;gap:10px;margin:0;padding:9px 12px;border:1px solid var(--border);border-radius:8px;
+    background:var(--bg-panel);cursor:pointer;font-size:15px;font-weight:500;color:var(--text-primary);}
+  .nm-choice:has(input:checked){border-color:var(--accent);background:var(--accent-soft);}
+  .nm-choice input[type=radio]{width:18px;height:18px;margin:0;flex-shrink:0;accent-color:var(--accent);}
+  .nm-choice .nm-kind{flex-shrink:0;font-size:12px;font-weight:700;padding:2px 8px;border-radius:20px;background:var(--bg-subtle,#EEF1F2);color:var(--text-secondary);}
+  .nm-choice .nm-kind.sale{background:var(--ok-bg);color:var(--ok);}
+  .nm-choice .nm-cname{flex:1;min-width:0;}
+  .nm-choice .nm-cbar{font-size:12.5px;color:var(--text-secondary);}
+  .nm-choice .nm-score{flex-shrink:0;font-size:12.5px;font-weight:700;color:var(--text-secondary);}
+  .nm-new-fields{display:grid;grid-template-columns:minmax(220px,1fr) 130px 130px;gap:8px;flex:1;min-width:0;}
+  .nm-new-fields input{height:40px;}
+  .nm-find{position:relative;flex:1;min-width:0;}
+  .nm-find input{height:40px;}
+  .nm-find-list{margin-top:6px;border:1px solid var(--border);border-radius:8px;max-height:230px;overflow-y:auto;background:var(--bg-panel);}
+  .nm-find-opt{padding:8px 12px;border-bottom:1px solid var(--border);cursor:pointer;font-size:14.5px;display:flex;gap:10px;align-items:baseline;}
+  .nm-find-opt:last-child{border-bottom:none;}
+  .nm-find-opt:hover{background:var(--accent-soft);}
+  .nm-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px;}
+  .nm-actions .nm-summary{font-size:14px;color:var(--text-secondary);margin-right:auto;}
+  .nm-pager{display:flex;align-items:center;justify-content:center;gap:12px;padding:16px 20px;}
+  .nm-alias{display:inline-block;margin:2px 4px 2px 0;padding:1px 8px;border-radius:20px;background:var(--bg-subtle,#EEF1F2);font-size:12.5px;color:var(--text-secondary);}
+  @media screen and (max-width:760px){.nm-new-fields{grid-template-columns:1fr 1fr;}.nm-new-fields input:first-child{grid-column:1 / -1;}
+    .nm-choice{flex-wrap:wrap;}}
+
+  /* ---- รายจ่ายประจำวัน (v1.6.15) ----
+     Colours come from variables only, so the page needs no rule in the DARK
+     MODE block. */
+  .ex-form{margin:16px 20px 18px;padding:16px 18px;border:1px solid var(--border-input);border-radius:10px;background:var(--bg-subtle,#FAFBFB);}
+  .ex-form.editing{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft);}
+  .ex-form-title{font-size:15px;font-weight:700;margin-bottom:10px;}
+  .ex-fields{display:grid;grid-template-columns:minmax(200px,1.4fr) minmax(150px,.8fr) auto minmax(150px,.8fr) minmax(200px,1.6fr);
+    gap:12px 14px;align-items:end;margin-top:14px;}
+  .ex-fields .seg{height:44px;}
+  .ex-fields .seg-btn{padding:0 16px;font-size:15px;}
+  .ex-form-foot{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:14px;}
+  tr.ex-adv-row{cursor:pointer;}
+  tr.ex-adv-row.selected td{background:var(--accent-soft);}
+  .ex-adv-detail-head{padding:14px 20px 8px;font-size:15px;font-weight:700;border-top:1px solid var(--border);}
+  .ex-months{display:flex;gap:6px;flex-wrap:wrap;padding:0 20px 14px;}
+  .ex-month{border:1px solid var(--border);border-radius:6px;padding:4px 9px;font-size:12.5px;color:var(--text-secondary);min-width:74px;}
+  .ex-month b{display:block;font-size:13.5px;color:var(--text-primary);font-family:'JetBrains Mono','Cascadia Mono',Consolas,monospace;}
+  .ex-month.zero{opacity:.45;}
+  @media screen and (max-width:1100px){.ex-fields{grid-template-columns:1fr 1fr;}.ex-f-note{grid-column:1 / -1;}}
+  @media screen and (max-width:560px){.ex-fields{grid-template-columns:1fr;}}
 
   /* ---- สรุปยอดขาย ---- */
   .sr-bar{height:12px;background:var(--accent);border-radius:3px;}
@@ -996,8 +1080,8 @@
 
     /* ---- raised surfaces that were plain white ---- */
     html[data-theme="dark"] :is(.combobox-list,.slideover,.login-card,.modal,.preview-dialog,.print-options,
-      .col-picker,.zone-detail,#pos-suggest,.pos-total-box,.pos-sumbar,.st-chip){background:var(--bg-panel);}
-    html[data-theme="dark"] :is(.combobox-list,.slideover,.modal,.preview-dialog,.col-picker,#pos-suggest){
+      .col-picker,.zone-detail,#pos-suggest,#cust-suggest,.pos-total-box,.pos-sumbar,.st-chip){background:var(--bg-panel);}
+    html[data-theme="dark"] :is(.combobox-list,.slideover,.modal,.preview-dialog,.col-picker,#pos-suggest,#cust-suggest){
       border:1px solid var(--border-input);}
     html[data-theme="dark"] #products-table :is(th,td).sticky-col{background:var(--bg-panel);}
     html[data-theme="dark"] #products-table thead th.sticky-col{background:var(--table-head-bg);}
@@ -1070,7 +1154,7 @@
 
     /* ---- shadows and scrims need more weight on a dark page ---- */
     html[data-theme="dark"] :is(.overlay,.modal-backdrop,.preview-backdrop,#sidebar-overlay){background:rgba(0,0,0,.6);}
-    html[data-theme="dark"] :is(.slideover,.modal,.preview-dialog,.pos-sumbar,#pos-suggest,.col-picker,.combobox-list){
+    html[data-theme="dark"] :is(.slideover,.modal,.preview-dialog,.pos-sumbar,#pos-suggest,#cust-suggest,.col-picker,.combobox-list){
       box-shadow:0 18px 48px rgba(0,0,0,.55);}
   }
 
@@ -1732,6 +1816,7 @@
       <!-- ===== ขายหน้าร้าน: คีย์บิลขาย (v1.6.0) ===== -->
       <div class="view" id="view-sales">
         <div id="pos-lock-banner"></div>
+        <div id="pos-phonefix-banner"></div>
         <div class="panel" style="overflow:visible;">
           <div class="panel-head"><h2 id="pos-title">คีย์บิลขาย</h2><span class="panel-head-sub" id="pos-subtitle"></span>
             <div class="panel-actions">
@@ -1746,7 +1831,8 @@
               <div><label>วันที่ขาย</label><input type="date" id="pos-date"></div>
               <div><label>เวลา (ถ้ามี)</label><input type="time" id="pos-time"></div>
               <div style="flex:1;min-width:190px;"><label>ชื่อลูกค้า (ถ้ามี)</label><input type="text" id="pos-customer" autocomplete="off"></div>
-              <div style="flex:1;min-width:170px;"><label>โทร / ที่อยู่ (ถ้ามี)</label><input type="text" id="pos-contact" autocomplete="off"></div>
+              <div style="width:170px;"><label>เบอร์โทร (ถ้ามี)</label><input type="text" id="pos-phone" class="mono" inputmode="tel" placeholder="0XX-XXX-XXXX" autocomplete="off"></div>
+              <div style="flex:1;min-width:170px;"><label>ที่อยู่ (ถ้ามี)</label><input type="text" id="pos-contact" autocomplete="off"></div>
             </div>
             <div class="pos-hint" id="pos-doc-hint"></div>
           </div>
@@ -1775,7 +1861,7 @@
                   <div style="display:flex;gap:6px;"><input type="number" id="pos-cash-received" step="0.01" min="0" style="flex:1;min-width:0;">
                     <button type="button" class="btn small" id="pos-btn-exact" style="height:44px;">พอดี</button></div></div>
                 <div id="pos-f-ttime"><label>เวลาโอน (ตามสลิป)</label><input type="time" id="pos-transfer-time"></div>
-                <div id="pos-f-tphone"><label>เบอร์โทร / พร้อมเพย์</label><input type="text" id="pos-transfer-phone" inputmode="tel" placeholder="เช่น 0812345678" autocomplete="off"></div>
+                <div id="pos-f-tphone"><label>เบอร์โทร / พร้อมเพย์</label><input type="text" id="pos-transfer-phone" inputmode="tel" placeholder="0XX-XXX-XXXX" autocomplete="off"></div>
                 <div id="pos-f-tname"><label>ชื่อผู้โอน (ไว้เช็ก)</label><input type="text" id="pos-transfer-name" placeholder="ชื่อตามสลิป" autocomplete="off"></div>
                 <div id="pos-f-ref"><label>โอนเข้าบัญชี / อ้างอิง (ถ้ามี)</label><input type="text" id="pos-transfer-ref" placeholder="เช่น กสิกร" autocomplete="off"></div>
               </div>
@@ -1860,6 +1946,8 @@
                 <div class="cu-calc-row"><span>เงินทอนตั้งต้น (ตอนเปิดร้าน)</span><input type="number" id="cu-float" step="0.01" min="0"></div>
                 <div class="cu-calc-row"><span>− เงินใช้ระหว่างวัน (จ่ายออกจากลิ้นชัก)</span><input type="number" id="cu-out" step="0.01" min="0"></div>
                 <div class="cu-calc-row"><input type="text" id="cu-adjust-note" placeholder="ใช้ไปกับอะไร เช่น ซื้อน้ำแข็ง 40, ค่าส่งของ 100"></div>
+                <div class="cu-calc-row" style="padding-top:0;"><span class="field-hint" id="cu-exp-info" style="margin:0;"></span>
+                  <button class="btn small" id="cu-btn-goto-expenses" type="button" style="flex-shrink:0;"><i class="ti ti-wallet"></i>รายจ่ายประจำวัน</button></div>
                 <div class="cu-calc-row"><span>+ ขายเป็นเงินสด (จากบิล)</span><b class="mono" id="cu-cash-sales">฿0.00</b></div>
                 <div class="cu-calc-row"><span>+ เงินเข้าอื่นๆ (เช่น ลูกค้าเครดิตมาจ่าย)</span><input type="number" id="cu-in" step="0.01" min="0"></div>
                 <div class="cu-calc-row total"><span>ยอดรวม — เงินสดที่ควรมีในลิ้นชัก</span><b class="mono" id="cu-expected">฿0.00</b></div>
@@ -1932,6 +2020,114 @@
             <button class="btn primary" id="tr-btn-verify"><i class="ti ti-check"></i>พบยอดในบัญชีแล้ว</button>
             <button class="btn" id="tr-btn-notfound"><i class="ti ti-alert-triangle"></i>ไม่พบยอด</button>
             <button class="btn" id="tr-btn-pending"><i class="ti ti-arrow-back-up"></i>กลับเป็นรอตรวจ</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== ขายหน้าร้าน: รายจ่ายประจำวัน (v1.6.15) ===== -->
+      <div class="view" id="view-expenses">
+        <div id="ex-alerts"></div>
+        <div class="panel">
+          <div class="panel-head"><h2>รายจ่ายประจำวัน</h2><span class="panel-head-sub">เงินที่จ่ายออกระหว่างวัน — เงินสดจะไปหักในหน้าปิดยอดประจำวันให้เอง</span>
+            <div class="panel-actions"><input type="date" id="ex-date" style="width:auto;"></div>
+          </div>
+          <div style="padding:16px 20px 0;"><div class="kpi-row" id="ex-kpis"></div></div>
+
+          <div class="ex-form" id="ex-form">
+            <div class="ex-form-title" id="ex-form-title">เพิ่มรายจ่าย</div>
+            <div class="chip-row" id="ex-cat-chips"></div>
+            <div class="ex-fields">
+              <div class="ex-f ex-f-payee">
+                <label for="ex-payee" id="ex-payee-label">จ่ายให้ใคร</label>
+                <input type="text" id="ex-payee" list="ex-payee-list" autocomplete="off">
+                <datalist id="ex-payee-list"></datalist>
+              </div>
+              <div class="ex-f ex-f-amount">
+                <label for="ex-amount">จำนวนเงิน (บาท)</label>
+                <input type="number" id="ex-amount" step="0.01" min="0" class="mono" style="text-align:right;font-weight:700;font-size:18px;">
+              </div>
+              <div class="ex-f" id="ex-method-wrap">
+                <label>จ่ายด้วย</label>
+                <div class="seg" id="ex-method">
+                  <button type="button" class="seg-btn active" data-v="CASH">เงินสด</button>
+                  <button type="button" class="seg-btn" data-v="CHEQUE">เช็ค</button>
+                </div>
+              </div>
+              <div class="ex-f" id="ex-cheque-wrap" style="display:none;">
+                <label for="ex-cheque">เลขที่เช็ค (ถ้ามี)</label>
+                <input type="text" id="ex-cheque" class="mono" autocomplete="off">
+              </div>
+              <div class="ex-f ex-f-note">
+                <label for="ex-note">หมายเหตุ (ถ้ามี)</label>
+                <input type="text" id="ex-note" autocomplete="off">
+              </div>
+            </div>
+            <div class="ex-form-foot">
+              <span class="field-hint" id="ex-form-hint" style="margin:0;"></span>
+              <div style="display:flex;gap:8px;margin-left:auto;">
+                <button class="btn" id="ex-btn-cancel" style="display:none;">ยกเลิกการแก้ไข</button>
+                <button class="btn primary" id="ex-btn-save"><i class="ti ti-device-floppy"></i><span id="ex-btn-save-text">บันทึกรายจ่าย</span></button>
+              </div>
+            </div>
+          </div>
+
+          <div class="table-scroll"><table>
+            <thead><tr><th>เวลาที่บันทึก</th><th>ประเภท</th><th>จ่ายให้</th><th>จ่ายด้วย</th><th class="num">จำนวนเงิน</th><th>หมายเหตุ</th><th>ผู้บันทึก</th><th></th></tr></thead>
+            <tbody id="ex-body"></tbody>
+          </table></div>
+          <div class="tr-foot" id="ex-foot"></div>
+        </div>
+
+        <div class="panel" id="ex-adv-panel" style="display:none;">
+          <div class="panel-head"><h2>พนักงานเบิกล่วงหน้า — สรุปรายคน</h2><span class="panel-head-sub">ดูว่าใครเบิกบ่อยแค่ไหน เท่าไร · กดที่ชื่อเพื่อดูทุกครั้งที่เบิก</span>
+            <div class="panel-actions">
+              <select id="ex-adv-year" style="width:auto;min-width:120px;"></select>
+              <select id="ex-adv-month" style="width:auto;min-width:140px;"></select>
+            </div>
+          </div>
+          <div class="table-scroll"><table>
+            <thead><tr><th>พนักงาน</th><th class="num">จำนวนครั้ง</th><th class="num">รวมที่เบิก</th><th class="num">เฉลี่ย/ครั้ง</th><th>เบิกล่าสุด</th><th class="sr-bar-cell"></th></tr></thead>
+            <tbody id="ex-adv-body"></tbody>
+          </table></div>
+          <div id="ex-adv-detail"></div>
+        </div>
+      </div>
+
+      <!-- ===== ขายหน้าร้าน: จัดชื่อสินค้าในบิล (v1.6.16) ===== -->
+      <div class="view" id="view-itemnames">
+        <div class="panel">
+          <div class="panel-head"><h2>จัดชื่อสินค้าในบิล</h2><span class="panel-head-sub">รวมชื่อที่พิมพ์ไม่เหมือนกันให้เป็นชื่อเดียว — ยอดเงินในบิลไม่เปลี่ยน และยกเลิกได้ทุกครั้ง</span>
+            <div class="panel-actions">
+              <div class="seg" id="nm-tabs">
+                <button type="button" class="seg-btn active" data-tab="pending">รอจัด</button>
+                <button type="button" class="seg-btn" data-tab="done">ชื่อที่จัดแล้ว</button>
+              </div>
+            </div>
+          </div>
+          <div class="nm-top">
+            <div class="nm-progress">
+              <div class="nm-progress-text" id="nm-progress-text"></div>
+              <div class="nm-bar"><i id="nm-progress-bar" style="width:0%;"></i></div>
+            </div>
+          </div>
+
+          <div id="nm-pending">
+            <div class="nm-tools">
+              <input type="text" id="nm-search" placeholder="ค้นหาชื่อที่พิมพ์ไว้ในบิล เช่น ตะปู, ทินเนอร์" autocomplete="off">
+              <label class="nm-check"><input type="checkbox" id="nm-show-skipped">แสดงชื่อที่ข้ามไว้</label>
+            </div>
+            <div id="nm-list"></div>
+            <div class="nm-pager" id="nm-pager"></div>
+          </div>
+
+          <div id="nm-done" style="display:none;">
+            <div class="nm-tools">
+              <input type="text" id="nm-done-search" placeholder="ค้นหาชื่อที่จัดแล้ว" autocomplete="off">
+            </div>
+            <div class="table-scroll"><table>
+              <thead><tr><th>ชื่อที่ใช้</th><th>ประเภท</th><th>หน่วย / ราคา</th><th class="num">ใช้ในบิล</th><th>ชื่อเดิมที่รวมไว้</th><th></th></tr></thead>
+              <tbody id="nm-done-body"></tbody>
+            </table></div>
           </div>
         </div>
       </div>
@@ -2163,6 +2359,35 @@
 
 <!-- ขายหน้าร้าน: product suggestions (position:fixed, shared by every line) -->
 <div id="pos-suggest"></div>
+<!-- ขายหน้าร้าน: customers from past bills, under the name / phone box (v1.6.17) -->
+<div id="cust-suggest"></div>
+
+<!-- ขายหน้าร้าน: move phone numbers typed into the name / address box of old bills (v1.6.17) -->
+<div class="preview-backdrop" id="phonefix-modal">
+  <div class="preview-dialog" style="width:min(1180px,96vw);">
+    <div class="preview-head">
+      <h2>ย้ายเบอร์โทรออกจากช่องชื่อ / ที่อยู่</h2>
+      <button class="icon-btn" id="phonefix-close" style="margin-left:auto;" aria-label="ปิด"><i class="ti ti-x" style="font-size:18px;"></i></button>
+    </div>
+    <div class="preview-body" style="background:var(--bg-panel);padding:0;">
+      <div class="pf-note">ตรวจทีละบรรทัด แก้ชื่อ / เบอร์ / ที่อยู่ได้ก่อนยืนยัน · บิลที่ไม่อยากแตะให้เอาเครื่องหมายถูกออก · เปลี่ยนเฉพาะ 3 ช่องนี้ ยอดเงินและรายการในบิลไม่เปลี่ยน</div>
+      <div class="table-scroll"><table class="pf-table">
+        <thead><tr>
+          <th><input type="checkbox" id="phonefix-all" checked aria-label="เลือกทั้งหมด"></th>
+          <th>บิล</th><th>ที่พิมพ์ไว้เดิม</th><th>ชื่อลูกค้า</th><th>เบอร์โทร</th><th>ที่อยู่</th>
+        </tr></thead>
+        <tbody id="phonefix-body"></tbody>
+      </table></div>
+    </div>
+    <div class="preview-foot">
+      <span class="preview-hint" id="phonefix-count"></span>
+      <div style="display:flex;gap:8px;">
+        <button class="btn" id="phonefix-cancel">ยังไม่ย้าย</button>
+        <button class="btn primary" id="phonefix-apply"><i class="ti ti-check"></i>ย้ายเบอร์ของบิลที่เลือก</button>
+      </div>
+    </div>
+  </div>
+</div>
 
 <!-- ขายหน้าร้าน: A4 daily sheet preview. The dialog only SHOWS a copy — the
      copy that is printed is #cashup-print-area below, outside any fixed box. -->

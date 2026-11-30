@@ -8,6 +8,7 @@
 
 import { $, baht, esc, select } from '../format'
 import { toastError } from '../ui'
+import { formatPhone } from '../../../shared/phone'
 import type { DailyRow, MonthlyRow, ProductSalesRow, SaleView } from '../../../shared/types'
 import { openSaleForEdit } from './sales'
 import {
@@ -318,14 +319,14 @@ async function openBill(id: number): Promise<void> {
   $('sr-bill-title').textContent = `บิล ${s.docNumber}${s.voided ? ' (ยกเลิกแล้ว)' : ''}`
   const meta: [string, string][] = [
     ['วันที่', `${thaiDate(s.docDate)}${s.docTime ? ` เวลา ${esc(s.docTime)}` : ''}`],
-    ['ลูกค้า', esc(s.customerName || '—') + (s.customerContact ? ` · ${esc(s.customerContact)}` : '')],
+    ['ลูกค้า', esc(s.customerName || '—') + (s.customerPhone ? ` · ${esc(formatPhone(s.customerPhone))}` : '') + (s.customerContact ? ` · ${esc(s.customerContact)}` : '')],
     ['ชำระ', `${esc(payLabel(s.paymentMethod))} · ${esc(splitText(s))}`],
     ['ผู้คีย์', `${esc(s.createdBy ?? '')} · ${thaiDateTime(s.createdAt)}`]
   ]
   if (s.sheetCount > 1) meta.push(['ใบที่ใช้', esc(sheetsLabel(s))])
   if (s.transferAmount) {
     meta.push(['เงินโอน', `${money(s.transferAmount)}${s.transferTime ? ` · เวลา ${esc(s.transferTime)}` : ''} ${transferBadge(s.transferStatus)}`])
-    const who = [s.transferName, s.transferPhone, s.transferRef].filter(Boolean).map((x) => esc(String(x)))
+    const who = [s.transferName, formatPhone(s.transferPhone), s.transferRef].filter(Boolean).map((x) => esc(String(x)))
     if (who.length) meta.push(['ผู้โอน', who.join(' · ')])
   }
   if (s.note) meta.push(['หมายเหตุ', esc(s.note)])

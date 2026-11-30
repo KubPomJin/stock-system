@@ -10,6 +10,9 @@ import { level, state } from '../state'
 import { promptModal, showToast, toastError } from '../ui'
 import type { BookNextNumber, ProductView, SalePayMethod, SaleView } from '../../../shared/types'
 import { money, payLabel, sheetsLabel, splitText, thaiDate, thaiDateTime, todayIso, transferBadge } from './salesCommon'
+import { formatPhone } from '../../../shared/phone'
+import { initCustomerBoxes, refreshCustomers, refreshPhoneFixBanner } from './customers'
+import { refreshItemIndex, saleItemForName, searchItems, type Found, type SaleItemEntry } from '../itemSearch'
 
 interface Line {
   productId: number | null
@@ -62,39 +65,9 @@ let goToView: (view: string) => void = () => {}
    Product search (one floating dropdown shared by every line)
    ========================================================================= */
 
-let indexFor: ProductView[] | null = null
-let searchIndex: { p: ProductView; hay: string; bar: string }[] = []
-
-function ensureIndex(): void {
-  if (indexFor === state.products) return
-  indexFor = state.products
-  searchIndex = state.products.map((p) => ({
-    p,
-    bar: (p.barcode ?? '').toLowerCase(),
-    hay: `${p.barcode ?? ''} ${p.subBarcode ?? ''} ${p.description}`.toLowerCase()
-  }))
-}
-
-// Every typed word must appear; exact barcode first, then names starting with
-// the text, then the rest — so typing a barcode + Enter picks the right item.
-function searchProducts(text: string, limit = 10): ProductView[] {
-  const q = text.trim().toLowerCase()
-  if (!q) return []
-  ensureIndex()
-  const words = q.split(/\s+/)
-  const scored: { p: ProductView; score: number }[] = []
-  for (const e of searchIndex) {
-    if (!words.every((w) => e.hay.includes(w))) continue
-    let score = 3
-    if (e.bar === q) score = 0
-    else if (e.p.description.toLowerCase().startsWith(q)) score = 1
-    else if (e.bar.startsWith(q)) score = 2
-    scored.push({ p: e.p, score })
-    if (scored.length > 400) break
-  }
-  scored.sort((a, b) => a.score - b.score || a.p.description.localeCompare(b.p.description, 'th'))
-  return scored.slice(0, limit).map((s) => s.p)
-}
+// v1.6.16: the search itself lives in ../itemSearch (shared with the name
+// clean-up page). It finds stock products AND agreed sale items, forgives
+// spacing / quotes / common misspellings, and lists best sellers first.
 
 function retailPerBase(p: ProductView): number {
   return p.prices?.RETAIL ?? 0
@@ -106,7 +79,7 @@ function baseUnit(p: ProductView): { name: string; qtyPerBase: number } | null {
 }
 
 let suggestFor = -1 // line index the dropdown belongs to
-let suggestItems: ProductView[] = []
+let suggestItems: Found[] = []
 let suggestActive = 0
 
 function suggestBox(): HTMLElement {
@@ -126,7 +99,16 @@ function renderSuggest(): void {
   if (!typed) return closeSuggest()
 
   const opts = suggestItems
-    .map((p, i) => {
+    .map((f, i) => {
+      if (f.kind === 'saleItem') {
+        // An agreed name for something sold but not stock-counted (sand, stone ...).
+        return `<div class="ps-opt${i === suggestActive ? ' active' : ''}" data-k="${i}">
+        <span class="ps-bar ps-sale">ชื่อขาย</span>
+        <span class="ps-desc">${esc(f.s.name)}</span>
+        <span class="ps-price">${f.s.unitPrice ? money(f.s.unitPrice) : '—'}${f.s.unitName ? ` / ${esc(f.s.unitName)}` : ''}</span>
+      </div>`
+      }
+      const p = f.p
       const price = retailPerBase(p)
       const bu = baseUnit(p)
       return `<div class="ps-opt${i === suggestActive ? ' active' : ''}" data-k="${i}">
@@ -186,7 +168,7 @@ function openSuggest(i: number): void {
   const el = document.querySelector<HTMLInputElement>(`.pl-item[data-i="${i}"]`)
   if (!el) return
   suggestFor = i
-  suggestItems = searchProducts(el.value)
+  suggestItems = searchItems(el.value)
   suggestActive = 0
   renderSuggest()
 }
@@ -194,13 +176,30 @@ function openSuggest(i: number): void {
 function pickSuggestion(k: number): void {
   const i = suggestFor
   if (i < 0) return
-  const p = suggestItems[k]
+  const f = suggestItems[k]
   closeSuggest()
-  if (p) applyProduct(i, p)
+  if (f?.kind === 'product') applyProduct(i, f.p)
+  else if (f?.kind === 'saleItem') applySaleItem(i, f.s)
   else lines[i].productId = null // chose "use the typed text"
   renderRow(i)
   updateTotals()
   focusCell(i, 'pl-qty')
+}
+
+// A sale item is not a product: the line stays "typed text" (productId null)
+// carrying the agreed name, and the server links it to the sale item on save.
+function applySaleItem(i: number, s: SaleItemEntry): void {
+  lines[i] = {
+    productId: null,
+    description: s.name,
+    qty: lines[i].qty || 1,
+    unitName: s.unitName,
+    unitPrice: s.unitPrice,
+    amount: null,
+    note: lines[i].note,
+    ret: lines[i].ret,
+    sheet: lines[i].sheet
+  }
 }
 
 function applyProduct(i: number, p: ProductView): void {
@@ -251,11 +250,14 @@ function amountTagHtml(l: Line, i: number): string {
 
 function rowHtml(l: Line, i: number): string {
   const p = l.productId ? state.products.find((x) => x.id === l.productId) : undefined
+  const known = !p && l.description.trim() ? saleItemForName(l.description) : undefined
   const tag = p
     ? `<div class="pl-tag"><span class="mono">${esc(p.barcode)}</span></div>`
-    : l.description.trim()
-      ? '<div class="pl-tag free">ไม่อยู่ในรายการสินค้า — บันทึกเป็นข้อความ</div>'
-      : ''
+    : known
+      ? `<div class="pl-tag">ชื่อขาย${known.name !== l.description.trim() ? ` — จะบันทึกเป็น "${esc(known.name)}"` : ''}</div>`
+      : l.description.trim()
+        ? '<div class="pl-tag free">ไม่อยู่ในรายการสินค้า — บันทึกเป็นข้อความ</div>'
+        : ''
   const unitOpts = (p?.units ?? []).map((u) => `<option value="${esc(u.name)}"></option>`).join('')
   // Numbered within its own ticket, like the paper (1-8 on each).
   const k = lines.filter((x, j) => j <= i && x.sheet === l.sheet).length
@@ -974,7 +976,7 @@ function resetForm(keepDate = true): void {
   const date = keepDate && input('pos-date').value ? input('pos-date').value : todayIso()
   input('pos-date').value = date
   input('pos-time').value = ''
-  for (const id of ['pos-customer', 'pos-contact', 'pos-transfer-amount', 'pos-cash-received', 'pos-transfer-ref', 'pos-transfer-time', 'pos-transfer-phone', 'pos-transfer-name', 'pos-note']) {
+  for (const id of ['pos-customer', 'pos-phone', 'pos-contact', 'pos-transfer-amount', 'pos-cash-received', 'pos-transfer-ref', 'pos-transfer-time', 'pos-transfer-phone', 'pos-transfer-name', 'pos-note']) {
     input(id).value = ''
   }
   input('pos-delivery').value = '0'
@@ -1024,12 +1026,13 @@ async function loadForEdit(id: number): Promise<void> {
     input('pos-date').value = sale.docDate
     input('pos-time').value = sale.docTime ?? ''
     input('pos-customer').value = sale.customerName ?? ''
+    input('pos-phone').value = formatPhone(sale.customerPhone)
     input('pos-contact').value = sale.customerContact ?? ''
     input('pos-delivery').value = String(sale.deliveryFee || 0)
     input('pos-discount').value = String(sale.discount || 0)
     input('pos-transfer-ref').value = sale.transferRef ?? ''
     input('pos-transfer-time').value = sale.transferTime ?? ''
-    input('pos-transfer-phone').value = sale.transferPhone ?? ''
+    input('pos-transfer-phone').value = formatPhone(sale.transferPhone)
     input('pos-transfer-name').value = sale.transferName ?? ''
     input('pos-note').value = sale.note ?? ''
     const method = (['CASH', 'TRANSFER', 'MIXED', 'CREDIT'] as SalePayMethod[]).includes(sale.paymentMethod as SalePayMethod)
@@ -1116,6 +1119,7 @@ async function doSave(): Promise<void> {
       docDate: input('pos-date').value,
       docTime,
       customerName: input('pos-customer').value,
+      customerPhone: input('pos-phone').value,
       customerContact: input('pos-contact').value,
       paymentMethod: pay,
       cashReceived: received > 0 ? received : null,
@@ -1142,6 +1146,7 @@ async function doSave(): Promise<void> {
     })
     await refreshNextNumbers()
     resetForm(true)
+    void refreshCustomers() // the customer just typed is offered on the next bill
     await renderDayList()
     showToast(`${wasEditing ? 'แก้ไข' : 'บันทึก'}บิล ${res.docNumber} แล้ว · ${baht(t.grand)}`)
     // Ready for the next bill: no number to type, straight to the first item.
@@ -1242,7 +1247,7 @@ function dayRowHtml(s: SaleView): string {
        s.sheetCount > 1 ? `<div class="pl-tag no-strike">${esc(sheetsLabel(s))}</div>` : ''
      }</td>
     <td>${esc(s.docTime ?? '')}</td>
-    <td>${esc(s.customerName ?? '')}${s.voided ? `<div class="pl-tag no-strike" style="color:var(--danger);">ยกเลิก: ${esc(s.voidReason ?? '')}</div>` : ''}</td>
+    <td>${esc(s.customerName ?? '')}${s.customerPhone ? `<div class="pl-tag mono no-strike">${esc(formatPhone(s.customerPhone))}</div>` : ''}${s.voided ? `<div class="pl-tag no-strike" style="color:var(--danger);">ยกเลิก: ${esc(s.voidReason ?? '')}</div>` : ''}</td>
     <td class="num">${s.lineCount}</td>
     <td class="num"><b>${money(s.grandTotal)}</b></td>
     <td>${esc(payLabel(s.paymentMethod))}<div class="pl-tag">${esc(splitText(s))}</div></td>
@@ -1346,6 +1351,9 @@ export async function openSaleForEdit(id: number): Promise<void> {
 }
 
 export async function renderSalesView(): Promise<void> {
+  void refreshItemIndex() // agreed names + best sellers for the item search
+  void refreshCustomers() // customers from past bills, for the name / phone box
+  void refreshPhoneFixBanner(() => void renderSalesView())
   await refreshNextNumbers()
   if (!editingId && !lines.some((l) => l.description.trim())) suggestDoc()
   await renderDayList()
@@ -1365,6 +1373,8 @@ export function initSales(navigate: (view: string) => void): void {
     }
   })
   input('pos-date').addEventListener('change', () => void renderDayList())
+  // Enter walks name -> phone -> address -> first item (customers.ts).
+  initCustomerBoxes(() => focusCell(0, 'pl-item'))
 
   document.querySelectorAll<HTMLButtonElement>('#pos-pay .pos-pay-btn').forEach((b) =>
     b.addEventListener('click', () => setPay(b.dataset.pay as SalePayMethod))
