@@ -8,9 +8,7 @@
 
 ## 1. Get the latest code
 
-Everything up to v1.6.17 is merged into `main` (30 Nov 2026). v1.6.18 (1 Dec 2026) is on the branch
-`feature/transfer-from-customer`, which continues from `main` — check on GitHub whether it has been merged yet;
-if not, use that branch instead of `main` below.
+Everything is merged into `main` (1 Dec 2026) — `main` is v1.6.18.
 
 ```bash
 cd "D:\Claude Code\Home\Program\stock-system"
@@ -32,7 +30,7 @@ and it also rebuilds `better-sqlite3` for Electron).
 | What | Where |
 |---|---|
 | Repo | https://github.com/KubPomJin/stock-system |
-| Branch | `main` (v1.6.17). The old branches `feature/dark-mode`, `feature/daily-expenses`, `feature/item-names` and `feature/customer-phone` are all inside `main` now — start new work from `main` |
+| Branch | `main` (v1.6.18). The old branches `feature/dark-mode`, `feature/daily-expenses`, `feature/item-names` and `feature/customer-phone` are all inside `main` now — start new work from `main` |
 | Latest installer | `G:\My Drive\Home\release update\StockKeep Setup 1.6.18.exe` — includes 1.6.14 through 1.6.18 |
 | Shop backup used for the analysis | `G:\My Drive\Home\Stock update\stockkeep-backup-2026-11-27_0524.db` |
 
