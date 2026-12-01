@@ -114,7 +114,38 @@ function pick(k: number): void {
   input('pos-phone').value = formatPhone(c.phone)
   input('pos-contact').value = c.contact
   closeBox()
+  syncTransferFromCustomer()
   afterBoxes()
+}
+
+/* ------------------------------------- transfer boxes follow the customer */
+
+// The person who transfers is nearly always the customer on the bill, so the
+// "who transferred" boxes copy the customer's name and phone. A box keeps
+// following only while it still holds what was copied into it (or is empty):
+// once someone types a different payer there, it is left alone.
+const TRANSFER_LINK: [from: string, to: string][] = [
+  ['pos-customer', 'pos-transfer-name'],
+  ['pos-phone', 'pos-transfer-phone']
+]
+const copied: Record<string, string> = {}
+
+function customerValue(from: string): string {
+  const v = input(from).value
+  return from === 'pos-phone' ? formatPhone(v) || v.trim() : splitPhone(v).text
+}
+
+export function syncTransferFromCustomer(): void {
+  for (const [from, to] of TRANSFER_LINK) {
+    const box = input(to)
+    if (box.value.trim() && box.value !== (copied[to] ?? '')) continue
+    box.value = copied[to] = customerValue(from)
+  }
+}
+
+/** New bill / bill opened for editing: follow only the boxes that match the customer now. */
+export function resetTransferLink(): void {
+  for (const [from, to] of TRANSFER_LINK) copied[to] = customerValue(from)
 }
 
 /* ------------------------------------------------------------- phone boxes */
@@ -153,12 +184,16 @@ export function initCustomerBoxes(onDone: () => void): void {
   for (const id of order) {
     const el = input(id)
     if (id !== 'pos-contact') {
-      el.addEventListener('input', () => open(el))
+      el.addEventListener('input', () => {
+        open(el)
+        syncTransferFromCustomer()
+      })
       el.addEventListener('focus', () => el.value.trim() && open(el))
     }
     el.addEventListener('blur', () => {
       setTimeout(() => anchor === el && closeBox(), 120)
       if (id !== 'pos-phone') movePhoneOut(id)
+      syncTransferFromCustomer()
     })
     el.addEventListener('keydown', (e) => {
       const isOpen = anchor === el && box().classList.contains('open')
@@ -179,6 +214,13 @@ export function initCustomerBoxes(onDone: () => void): void {
       const next = order[order.indexOf(id) + 1]
       if (next) input(next).focus()
       else onDone()
+    })
+  }
+  // A copied value is selected on focus, so typing a different payer replaces it.
+  for (const [, to] of TRANSFER_LINK) {
+    const el = input(to)
+    el.addEventListener('focus', () => {
+      if (el.value && el.value === copied[to]) el.select()
     })
   }
   window.addEventListener('scroll', place, { capture: true, passive: true })

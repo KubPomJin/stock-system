@@ -8,7 +8,9 @@
 
 ## 1. Get the latest code
 
-Everything is merged into `main` (30 Nov 2026) — `main` is v1.6.17.
+Everything up to v1.6.17 is merged into `main` (30 Nov 2026). v1.6.18 (1 Dec 2026) is on the branch
+`feature/transfer-from-customer`, which continues from `main` — check on GitHub whether it has been merged yet;
+if not, use that branch instead of `main` below.
 
 ```bash
 cd "D:\Claude Code\Home\Program\stock-system"
@@ -22,7 +24,7 @@ npm run dev
 
 If `git status` shows changes on that PC that were never pushed, commit or stash them before `git checkout`.
 
-`npm install` is needed because the versions moved from 1.6.13 to 1.6.17 (no new dependency was added,
+`npm install` is needed because the versions moved from 1.6.13 to 1.6.18 (no new dependency was added,
 and it also rebuilds `better-sqlite3` for Electron).
 
 ## 2. Where everything is
@@ -31,13 +33,13 @@ and it also rebuilds `better-sqlite3` for Electron).
 |---|---|
 | Repo | https://github.com/KubPomJin/stock-system |
 | Branch | `main` (v1.6.17). The old branches `feature/dark-mode`, `feature/daily-expenses`, `feature/item-names` and `feature/customer-phone` are all inside `main` now — start new work from `main` |
-| Latest installer | `G:\My Drive\Home\release update\StockKeep Setup 1.6.17.exe` — includes 1.6.14 through 1.6.17 |
+| Latest installer | `G:\My Drive\Home\release update\StockKeep Setup 1.6.18.exe` — includes 1.6.14 through 1.6.18 |
 | Shop backup used for the analysis | `G:\My Drive\Home\Stock update\stockkeep-backup-2026-11-27_0524.db` |
 
 **Merged 30 Nov 2026:** PR #1 (dark mode) was merged on GitHub, then `feature/customer-phone`
 (v1.6.15 – v1.6.17) was merged into `main`. The 1.6.17 installer was built from the same code.
 
-**The shop PC is still on an older version.** Before installing 1.6.17 there: export a backup from
+**The shop PC is still on an older version.** Before installing 1.6.18 there: export a backup from
 the Users page, then run the installer. The database upgrades itself on first start. Never install an
 older version over a newer one.
 
@@ -50,6 +52,8 @@ older version over a newer one.
   suggests the matching stock item, and the owner confirms, fixes or skips. Names can be renamed or undone
   later. The item search on the bill entry page now also finds these agreed names and shows best sellers first.
 
+- **v1.6.18 — transfer bills reuse the customer.** On a transfer bill the payer name and PromptPay phone boxes
+  fill themselves from the customer name and phone; typing a different payer is kept.
 - **v1.6.17 — customer phone on bills.** Separate phone box that adds the dashes while typing (`0XX-XXX-XXXX`),
   past customers offered while typing a name or phone, and a review screen that moves phone numbers typed
   into the name / address boxes of old bills.

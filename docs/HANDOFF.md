@@ -1,6 +1,6 @@
 # HANDOFF — สรุปสถานะโปรเจกต์ StockKeep (สำหรับเปิดแชตใหม่)
 
-> อัปเดตล่าสุด: **30 พฤศจิกายน 2569** · เวอร์ชันในโค้ด **v1.6.17** (เบอร์โทร / ลูกค้าในบิล — branch `feature/customer-phone` ต่อจาก `feature/item-names` · commit + push แล้ว · **build แล้ว installer 1.6.17 อยู่บน Google Drive**) · v1.6.16 (จัดชื่อสินค้าในบิล — บน `feature/item-names`) · v1.6.15 (รายจ่ายประจำวัน) บน `feature/daily-expenses` · v1.6.14 (โหมดมืด) บน `feature/dark-mode` / PR #1 — **ทุก branch merge เข้า `main` แล้ว (30 พ.ย. 2569) — `main` = v1.6.17 · งานต่อไปเริ่มจาก `main`**
+> อัปเดตล่าสุด: **1 ธันวาคม 2569** · เวอร์ชันในโค้ด **v1.6.18** (บิลโอน: ชื่อผู้โอน + เบอร์พร้อมเพย์เติมจากลูกค้าให้เอง แก้ได้ — branch `feature/transfer-from-customer` ต่อจาก `main` · push แล้ว · **installer 1.6.18 อยู่บน Google Drive** · ดู CHANGELOG) · ก่อนหน้า: v1.6.17 (เบอร์โทร / ลูกค้าในบิล — branch `feature/customer-phone` ต่อจาก `feature/item-names` · commit + push แล้ว · **build แล้ว installer 1.6.17 อยู่บน Google Drive**) · v1.6.16 (จัดชื่อสินค้าในบิล — บน `feature/item-names`) · v1.6.15 (รายจ่ายประจำวัน) บน `feature/daily-expenses` · v1.6.14 (โหมดมืด) บน `feature/dark-mode` / PR #1 — **ทุก branch merge เข้า `main` แล้ว (30 พ.ย. 2569) — `main` = v1.6.17 · งานต่อไปเริ่มจาก `main`**
 > **ย้ายมาทำต่อบนเครื่องอื่น → อ่าน `docs/OTHER-PC.md` ก่อน** (วิธีดึงโค้ด + สิ่งที่ต่างกันระหว่างสองเครื่อง)
 > เอกสารนี้ทำไว้ให้เปิดแชตใหม่แล้วทำงานต่อได้ทันที โดยไม่ต้องเล่าประวัติซ้ำ
 

@@ -11,7 +11,7 @@ import { promptModal, showToast, toastError } from '../ui'
 import type { BookNextNumber, ProductView, SalePayMethod, SaleView } from '../../../shared/types'
 import { money, payLabel, sheetsLabel, splitText, thaiDate, thaiDateTime, todayIso, transferBadge } from './salesCommon'
 import { formatPhone } from '../../../shared/phone'
-import { initCustomerBoxes, refreshCustomers, refreshPhoneFixBanner } from './customers'
+import { initCustomerBoxes, refreshCustomers, refreshPhoneFixBanner, resetTransferLink, syncTransferFromCustomer } from './customers'
 import { refreshItemIndex, saleItemForName, searchItems, type Found, type SaleItemEntry } from '../itemSearch'
 
 interface Line {
@@ -834,6 +834,7 @@ function setPay(m: SalePayMethod): void {
   show('pos-f-ttime', m === 'TRANSFER' || m === 'MIXED')
   show('pos-f-tphone', m === 'TRANSFER' || m === 'MIXED')
   show('pos-f-tname', m === 'TRANSFER' || m === 'MIXED')
+  if (m === 'TRANSFER' || m === 'MIXED') syncTransferFromCustomer()
   $('pos-pay-hint').textContent =
     m === 'TRANSFER'
       ? 'ยอดทั้งบิลเป็นเงินโอน — จะไปอยู่ในหน้า "ตรวจยอดโอน" ให้เช็กกับบัญชีธนาคาร'
@@ -979,6 +980,7 @@ function resetForm(keepDate = true): void {
   for (const id of ['pos-customer', 'pos-phone', 'pos-contact', 'pos-transfer-amount', 'pos-cash-received', 'pos-transfer-ref', 'pos-transfer-time', 'pos-transfer-phone', 'pos-transfer-name', 'pos-note']) {
     input(id).value = ''
   }
+  resetTransferLink()
   input('pos-delivery').value = '0'
   input('pos-discount').value = '0'
   $('pos-title').textContent = 'คีย์บิลขาย'
@@ -1034,6 +1036,7 @@ async function loadForEdit(id: number): Promise<void> {
     input('pos-transfer-time').value = sale.transferTime ?? ''
     input('pos-transfer-phone').value = formatPhone(sale.transferPhone)
     input('pos-transfer-name').value = sale.transferName ?? ''
+    resetTransferLink()
     input('pos-note').value = sale.note ?? ''
     const method = (['CASH', 'TRANSFER', 'MIXED', 'CREDIT'] as SalePayMethod[]).includes(sale.paymentMethod as SalePayMethod)
       ? (sale.paymentMethod as SalePayMethod)
