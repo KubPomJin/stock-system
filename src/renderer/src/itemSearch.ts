@@ -29,6 +29,7 @@ let extra: ItemSearchIndex = { saleItems: [], productUses: {}, productAliases: {
 let builtFor: { products: ProductView[]; extra: ItemSearchIndex } | null = null
 let entries: Entry[] = []
 let saleByKey = new Map<string, SaleItemEntry>()
+let productByAlias = new Map<string, ProductView>()
 
 // Pulls the agreed names and how often each item is sold. Cheap; called when
 // the bill page opens and after the clean-up page changes something.
@@ -45,6 +46,7 @@ function ensureIndex(): void {
   builtFor = { products: state.products, extra }
   entries = []
   saleByKey = new Map()
+  productByAlias = new Map()
   for (const p of state.products) {
     const text = `${p.barcode ?? ''} ${p.subBarcode ?? ''} ${p.description} ${(extra.productAliases[p.id] ?? []).join(' ')}`
     entries.push({
@@ -55,6 +57,7 @@ function ensureIndex(): void {
       hay: normText(text),
       compact: textKey(text)
     })
+    for (const a of extra.productAliases[p.id] ?? []) productByAlias.set(textKey(a), p)
   }
   for (const s of extra.saleItems) {
     const text = `${s.name} ${s.aliases.join(' ')}`
@@ -76,6 +79,14 @@ export function saleItemForName(name: string): SaleItemEntry | undefined {
   ensureIndex()
   const k = textKey(name)
   return k ? saleByKey.get(k) : undefined
+}
+
+// The stock product a typed name was pointed at, if any — the server links the
+// line to it on save, so it will cut stock like a picked product.
+export function productForAlias(name: string): ProductView | undefined {
+  ensureIndex()
+  const k = textKey(name)
+  return k ? productByAlias.get(k) : undefined
 }
 
 export function searchItems(text: string, limit = 12, opts: { productsOnly?: boolean } = {}): Found[] {

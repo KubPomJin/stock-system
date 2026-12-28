@@ -86,6 +86,7 @@ function renderSidebarNav(): void {
    now only marks them stale; each is drawn when it is actually shown. */
 const staleViews = new Set<string>()
 let currentView = 'dashboard'
+let stockMoved = false
 
 function drawView(view: string): void {
   if (view === 'dashboard') renderDashboard()
@@ -109,6 +110,12 @@ function switchView(view: string): void {
   closeSidebarDrawer()
   currentView = view
   drawIfStale(view)
+  // Bills that cut stock only flag it, so keying stays fast; the product list is
+  // pulled again when another page is opened.
+  if (view !== 'sales' && stockMoved) {
+    stockMoved = false
+    void refreshData()
+  }
   if (view === 'users') {
     void renderUsersView()
     void renderCatalogHistory()
@@ -249,7 +256,7 @@ function bootstrap(): void {
   initZones()
   initUsers()
   initCatalog(refreshData)
-  initSales(switchView)
+  initSales(switchView, () => (stockMoved = true))
   initCashup(switchView)
   initExpenses()
   initItemNames()

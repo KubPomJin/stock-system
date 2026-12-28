@@ -1,6 +1,7 @@
 import { getDb } from '../database'
 import { getSession } from '../session'
 import { handle } from './helpers'
+import { saleMovesForCount } from './saleStock'
 import type { ReceivingPayload, StocktakePayload, TransferPayload } from '../../shared/types'
 
 const VAT_RATE = 0.07
@@ -242,8 +243,13 @@ export function registerStockHandlers(): void {
 
       let adjusted = 0
       let counted = 0
+      // Only has rows when bills cut stock (ipc/saleStock.ts). A sheet keyed in
+      // late is compared with the stock as it was at the count, so bills sold
+      // since then keep their effect instead of being "found" again.
+      const sales = saleMovesForCount(sessionId)
       for (const entry of payload.entries) {
-        const system = stockAt(entry.productId, entry.locationId)
+        const system = stockAt(entry.productId, entry.locationId) - sales.soldAfter(entry.productId, entry.locationId)
+        sales.absorb(entry.productId, entry.locationId)
         const diff = entry.counted - system
 
         // Record EVERY counted line as a snapshot of this round — matched or not.

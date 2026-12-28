@@ -19,12 +19,13 @@ export function registerHistoryHandlers(): void {
                 u.display_name AS userName,
                 (SELECT un.name FROM product_units pu JOIN units un ON un.id = pu.unit_id
                  WHERE pu.product_id = p.id AND pu.is_base_unit = 1 LIMIT 1) AS baseUnit,
-                st.doc_number  AS reference
+                COALESCE(st.doc_number, sale.doc_number) AS reference
          FROM stock_movements m
          JOIN products p  ON p.id = m.product_id
          JOIN locations l ON l.id = m.location_id
          LEFT JOIN users u ON u.id = m.created_by
          LEFT JOIN stocktake_sessions st ON m.reference_type = 'stocktake' AND st.id = m.reference_id
+         LEFT JOIN order_docs sale ON m.reference_type = 'sale' AND sale.id = m.reference_id
          ORDER BY m.id DESC
          LIMIT 500`
       )

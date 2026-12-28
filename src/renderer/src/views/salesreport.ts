@@ -10,6 +10,7 @@ import { $, baht, esc, select } from '../format'
 import { toastError } from '../ui'
 import { formatPhone } from '../../../shared/phone'
 import type { DailyRow, MonthlyRow, ProductSalesRow, SaleView } from '../../../shared/types'
+import { lineStatusHtml } from './saleStock'
 import { openSaleForEdit } from './sales'
 import {
   THAI_MONTHS,
@@ -306,7 +307,7 @@ async function renderDayBills(date: string): Promise<void> {
 
 /* ---------- one bill: every line ---------- */
 
-async function openBill(id: number): Promise<void> {
+export async function openBill(id: number): Promise<void> {
   let data
   try {
     data = await window.api.sales.get(id)
@@ -329,6 +330,7 @@ async function openBill(id: number): Promise<void> {
     const who = [s.transferName, formatPhone(s.transferPhone), s.transferRef].filter(Boolean).map((x) => esc(String(x)))
     if (who.length) meta.push(['ผู้โอน', who.join(' · ')])
   }
+  if (s.stockFrom) meta.push(['ตัดสต๊อกจาก', esc(s.stockLocation ?? '')])
   if (s.note) meta.push(['หมายเหตุ', esc(s.note)])
   if (s.voided) meta.push(['ยกเลิก', esc(s.voidReason ?? '')])
   $('sr-bill-meta').innerHTML = meta.map(([k, v]) => `<div><span>${k}:</span> ${v}</div>`).join('')
@@ -348,7 +350,7 @@ async function openBill(id: number): Promise<void> {
       else sold += amt
       html += `<tr${l.isReturn ? ' class="sr-ret"' : ''}>
         <td class="num">${k + 1}</td>
-        <td>${l.isReturn ? '<b>↩ คืน</b> ' : ''}${esc(l.description)}${l.note ? `<div class="pl-tag">${esc(l.note)}</div>` : ''}</td>
+        <td>${l.isReturn ? '<b>↩ คืน</b> ' : ''}${esc(l.description)}${l.note ? `<div class="pl-tag">${esc(l.note)}</div>` : ''}${lineStatusHtml(l.stock)}</td>
         <td class="num">${qtyText(Math.abs(l.qty ?? 0))}</td>
         <td>${esc(l.unitName ?? '')}</td>
         <td class="num">${l.unitPrice != null ? money(l.unitPrice) : ''}</td>

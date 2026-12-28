@@ -151,7 +151,8 @@ function renderMovements(): void {
         const positive = m.qtyChange > 0
         const color = positive ? 'var(--ok)' : m.qtyChange < 0 ? 'var(--danger)' : 'var(--text-secondary)'
         const sign = positive ? '+' : ''
-        const label = TYPE_LABELS[m.movementType] ?? m.movementType
+        // A sales bill that was cut down, voided or took goods back posts a positive ISSUE.
+        const label = m.movementType === 'ISSUE' && positive ? 'คืนจากบิล' : (TYPE_LABELS[m.movementType] ?? m.movementType)
         return `<tr>
         <td style="white-space:nowrap;">${esc(fmtSystemTime(m.createdAt))}</td>
         <td class="mono">${esc(m.barcode)}</td>

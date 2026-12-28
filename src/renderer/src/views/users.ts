@@ -2,11 +2,13 @@ import type { UserView } from '../../../shared/types'
 import { $, esc } from '../format'
 import { level, state } from '../state'
 import { promptModal, showToast, toastError } from '../ui'
+import { initSaleStockSettings, renderSaleStockSettings } from './saleStock'
 
 let users: UserView[] = []
 
 export async function renderUsersView(): Promise<void> {
   if (level() < 3) return
+  void renderSaleStockSettings()
   try {
     users = await window.api.users.list()
   } catch {
@@ -153,6 +155,7 @@ async function importDb(): Promise<void> {
 }
 
 export function initUsers(): void {
+  initSaleStockSettings()
   $('btn-add-user').addEventListener('click', () => void addUser())
   $('btn-export-db').addEventListener('click', () => void exportDb())
   $('btn-import-db').addEventListener('click', () => void importDb())

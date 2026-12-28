@@ -2241,6 +2241,24 @@
         </div>
 
         <div class="panel">
+          <div class="panel-head"><h2>ตัดสต๊อกจากบิลขาย</h2><span class="badge muted" id="ss-state" style="margin-left:10px;"></span></div>
+          <div style="padding:18px;">
+            <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:flex-end;margin-bottom:12px;">
+              <label style="display:flex;gap:8px;align-items:center;margin:0;height:44px;cursor:pointer;"><input type="checkbox" class="row-check" id="ss-enabled">ให้บิลขายตัดสต๊อก</label>
+              <div style="width:200px;"><label for="ss-location">ตัดจากสถานที่</label><select id="ss-location"></select></div>
+              <div style="width:180px;"><label for="ss-from">เริ่มจากบิลที่ขายวันที่</label><input type="date" id="ss-from"></div>
+              <button class="btn primary" id="ss-save"><i class="ti ti-device-floppy"></i>บันทึกการตั้งค่า</button>
+            </div>
+            <div class="field-hint" style="margin:0;line-height:1.7;">
+              มีผลกับ<b>บิลที่คีย์ใหม่หลังเปิด</b>เท่านั้น &middot; บิลเก่าไม่ถูกตัดย้อนหลัง แม้เปิดมาแก้<br>
+              ตัดเฉพาะบรรทัดที่<b>เลือกจากรายการสินค้าและหน่วยตรงกัน</b> &middot; บรรทัดที่พิมพ์ชื่อเองถูกข้าม ดูได้ที่ป้าย &ldquo;สต๊อก 2/3&rdquo; ในรายการบิลของวัน<br>
+              สินค้าที่<b>ตรวจนับหลังขายแล้ว</b> ไม่ถูกตัดซ้ำเมื่อคีย์บิลทีหลัง &middot; บิลที่ไม่ใส่เวลา ถือว่าขายก่อนการตรวจนับของวันนั้น<br>
+              ปิดแล้ว บิลใหม่ไม่ตัด แต่บิลที่เคยตัดไว้ยังคืนยอดให้เมื่อแก้หรือยกเลิก
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
           <div class="panel-head"><h2>นำเข้ารายการสินค้าจากระบบเดิม (4POS)</h2><span class="panel-head-sub">เติมสินค้าที่ยังไม่มีจากไฟล์ Excel &mdash; เลือกได้ว่าจะตั้งยอดคงเหลือตามไฟล์ด้วยหรือไม่</span></div>
           <div style="padding:18px;">
             <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px;">
