@@ -3,16 +3,19 @@
 // Built for typing up hand-written order tickets quickly, Excel-style:
 // type a product name/barcode → ↑↓ + Enter to pick → qty → Enter → price →
 // Enter opens the next line. Anything not in the catalogue can still be typed
-// as free text. Saving never touches stock (money only, owner's decision).
+// as free text. Saving is money only unless the owner turned on cutting stock
+// from bills (saleStock.ts) — the server decides which lines cut.
 
 import { $, baht, esc, input } from '../format'
 import { level, state } from '../state'
 import { promptModal, showToast, toastError } from '../ui'
-import type { BookNextNumber, ProductView, SalePayMethod, SaleView } from '../../../shared/types'
+import type { BookNextNumber, ProductView, SalePayMethod, SaleStockResult, SaleView } from '../../../shared/types'
 import { money, payLabel, sheetsLabel, splitText, thaiDate, thaiDateTime, todayIso, transferBadge } from './salesCommon'
 import { formatPhone } from '../../../shared/phone'
 import { initCustomerBoxes, refreshCustomers, refreshPhoneFixBanner, resetTransferLink, syncTransferFromCustomer } from './customers'
-import { refreshItemIndex, saleItemForName, searchItems, type Found, type SaleItemEntry } from '../itemSearch'
+import { productForAlias, refreshItemIndex, saleItemForName, searchItems, type Found, type SaleItemEntry } from '../itemSearch'
+import { billBadgeHtml, editNote, formCuts, lineWarning, newBillSubtitle, refreshSaleStock, resultText } from './saleStock'
+import { openBill } from './salesreport'
 
 interface Line {
   productId: number | null
@@ -51,6 +54,7 @@ const NO_TICKET = 'NONE'
 
 let lines: Line[] = []
 let editingId: number | null = null
+let editingSale: SaleView | null = null // the bill as it was loaded
 // v1.6.5: most counter sales are now written on tickets WITHOUT a printed
 // number, so every new bill starts as "ไม่มีใบ"; A-D is one click away.
 let book = NO_TICKET
@@ -60,6 +64,7 @@ let pay: SalePayMethod = 'CASH'
 let nextNumbers: BookNextNumber[] = []
 let dayLocked = false
 let goToView: (view: string) => void = () => {}
+let stockChanged: () => void = () => {}
 
 /* =========================================================================
    Product search (one floating dropdown shared by every line)
@@ -248,6 +253,13 @@ function amountTagHtml(l: Line, i: number): string {
   return `คิดจริง ${money(calcAmount(l))} · <a href="#" class="pl-amt-reset" data-i="${i}">คืนค่า</a>`
 }
 
+// Under the item box, only while this bill cuts stock: why the line will not.
+function stockWarnText(l: Line): string {
+  if (!l.description.trim() || !formCuts(editingSale)) return ''
+  const p = l.productId ? state.products.find((x) => x.id === l.productId) : productForAlias(l.description)
+  return lineWarning(p, l.unitName)
+}
+
 function rowHtml(l: Line, i: number): string {
   const p = l.productId ? state.products.find((x) => x.id === l.productId) : undefined
   const known = !p && l.description.trim() ? saleItemForName(l.description) : undefined
@@ -270,6 +282,7 @@ function rowHtml(l: Line, i: number): string {
       <input type="text" class="pl-item" data-i="${i}" value="${esc(l.description)}" placeholder="${l.ret ? 'ของที่ลูกค้าเอามาคืน — พิมพ์ชื่อหรือบาร์โค้ด' : 'พิมพ์ชื่อสินค้า หรือ บาร์โค้ด'}" autocomplete="off">
       ${l.ret ? '<div class="pl-tag ret">↩ คืนของ — หักออกจากบิล (ใส่ราคาที่ตีให้ลูกค้า)</div>' : ''}
       ${tag}
+      <div class="pl-tag free pl-stock" data-i="${i}">${esc(stockWarnText(l))}</div>
       <input type="text" class="pl-note" data-i="${i}" value="${esc(l.note)}" placeholder="หมายเหตุรายการนี้ (ถ้ามี)" autocomplete="off">
     </td>
     <td><input type="number" class="pl-qty" data-i="${i}" value="${l.qty || ''}" step="any" min="0"></td>
@@ -584,6 +597,8 @@ function bindRows(root: HTMLElement): void {
     })
     el.addEventListener('input', () => {
       lines[i].unitName = el.value.trim()
+      const warn = document.querySelector(`.pl-stock[data-i="${i}"]`)
+      if (warn) warn.textContent = stockWarnText(lines[i])
     })
     el.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') {
@@ -965,6 +980,7 @@ async function checkDoc(): Promise<void> {
 
 function resetForm(keepDate = true): void {
   editingId = null
+  editingSale = null
   editingNoTicketNumber = ''
   // Back to the default for the next bill (owner: most bills have no number).
   if (book !== NO_TICKET) {
@@ -984,7 +1000,7 @@ function resetForm(keepDate = true): void {
   input('pos-delivery').value = '0'
   input('pos-discount').value = '0'
   $('pos-title').textContent = 'คีย์บิลขาย'
-  $('pos-subtitle').textContent = 'พิมพ์ตามใบสั่งสินค้าที่เขียนด้วยมือ — บันทึกยอดเงินอย่างเดียว ไม่ตัดสต๊อก'
+  $('pos-subtitle').textContent = newBillSubtitle()
   $('pos-btn-cancel-edit').style.display = 'none'
   setPay('CASH')
   renderLines()
@@ -999,6 +1015,7 @@ async function loadForEdit(id: number): Promise<void> {
       return
     }
     editingId = sale.id
+    editingSale = sale
     lines = saleLines.map((l) => ({
       productId: l.productId,
       description: l.description,
@@ -1045,9 +1062,9 @@ async function loadForEdit(id: number): Promise<void> {
     input('pos-cash-received').value = sale.cashReceived ? String(sale.cashReceived) : ''
     $('pos-title').textContent = `แก้ไขบิล ${sale.docNumber}`
     $('pos-subtitle').textContent =
-      sale.transferStatus === 'VERIFIED'
+      (sale.transferStatus === 'VERIFIED'
         ? 'บิลนี้ตรวจยอดโอนแล้ว — ถ้าเปลี่ยนยอดโอน จะกลับไปเป็น "รอตรวจ" อีกครั้ง'
-        : 'แก้แล้วกด "บันทึกบิล" เพื่อบันทึกทับ'
+        : 'แก้แล้วกด "บันทึกบิล" เพื่อบันทึกทับ') + editNote(sale)
     $('pos-btn-cancel-edit').style.display = ''
     setPay(method)
     renderLines()
@@ -1071,6 +1088,10 @@ async function save(): Promise<void> {
   } finally {
     saving = false
   }
+}
+
+function noteStock(r: SaleStockResult | null): void {
+  if (r?.moves) stockChanged()
 }
 
 async function doSave(): Promise<void> {
@@ -1147,11 +1168,12 @@ async function doSave(): Promise<void> {
       })),
       sheets: extraSheets.map((x, k) => ({ docNumber: normalizeSheetDoc(x.docNumber, k + 2) }))
     })
+    noteStock(res.stock)
     await refreshNextNumbers()
     resetForm(true)
     void refreshCustomers() // the customer just typed is offered on the next bill
     await renderDayList()
-    showToast(`${wasEditing ? 'แก้ไข' : 'บันทึก'}บิล ${res.docNumber} แล้ว · ${baht(t.grand)}`)
+    showToast(`${wasEditing ? 'แก้ไข' : 'บันทึก'}บิล ${res.docNumber} แล้ว · ${baht(t.grand)}${resultText(res.stock)}`)
     // Ready for the next bill: no number to type, straight to the first item.
     focusCell(0, 'pl-item')
   } catch (err) {
@@ -1224,6 +1246,9 @@ async function renderDayList(): Promise<void> {
   body.querySelectorAll<HTMLButtonElement>('.pd-edit').forEach((b) =>
     b.addEventListener('click', () => void loadForEdit(Number(b.dataset.id)))
   )
+  body.querySelectorAll<HTMLButtonElement>('.pd-stock').forEach((b) =>
+    b.addEventListener('click', () => void openBill(Number(b.dataset.id)))
+  )
   body.querySelectorAll<HTMLButtonElement>('.pd-void').forEach((b) =>
     b.addEventListener('click', () => void voidSale(Number(b.dataset.id), b.dataset.doc as string))
   )
@@ -1251,7 +1276,7 @@ function dayRowHtml(s: SaleView): string {
      }</td>
     <td>${esc(s.docTime ?? '')}</td>
     <td>${esc(s.customerName ?? '')}${s.customerPhone ? `<div class="pl-tag mono no-strike">${esc(formatPhone(s.customerPhone))}</div>` : ''}${s.voided ? `<div class="pl-tag no-strike" style="color:var(--danger);">ยกเลิก: ${esc(s.voidReason ?? '')}</div>` : ''}</td>
-    <td class="num">${s.lineCount}</td>
+    <td class="num">${s.lineCount}${billBadgeHtml(s)}</td>
     <td class="num"><b>${money(s.grandTotal)}</b></td>
     <td>${esc(payLabel(s.paymentMethod))}<div class="pl-tag">${esc(splitText(s))}</div></td>
     <td>${transferBadge(s.transferStatus)}</td>
@@ -1303,6 +1328,7 @@ async function moveSelectedBills(): Promise<void> {
   if (!v) return
   try {
     const res = await window.api.sales.moveDate({ ids, date: v.date })
+    stockChanged() // a bill moved past a stocktake or the start day may cut or give back
     // The form would save the bill straight back to the old day.
     if (editingId != null && ids.includes(editingId)) resetForm(true)
     daySelected.clear()
@@ -1324,10 +1350,11 @@ async function voidSale(id: number, doc: string): Promise<void> {
   )
   if (!v) return
   try {
-    await window.api.sales.void({ id, reason: v.reason })
+    const stock = await window.api.sales.void({ id, reason: v.reason })
+    noteStock(stock)
     if (editingId === id) resetForm(true)
     await renderDayList()
-    showToast(`ยกเลิกบิล ${doc} แล้ว`)
+    showToast(`ยกเลิกบิล ${doc} แล้ว${stock ? (stock.moves ? ` · คืนยอดสต๊อก ${stock.moves} รายการ` : ' · ไม่มียอดสต๊อกต้องคืน') : ''}`)
   } catch (err) {
     toastError(err)
   }
@@ -1335,9 +1362,10 @@ async function voidSale(id: number, doc: string): Promise<void> {
 
 async function restoreSale(id: number): Promise<void> {
   try {
-    await window.api.sales.restore(id)
+    const stock = await window.api.sales.restore(id)
+    noteStock(stock)
     await renderDayList()
-    showToast('คืนสถานะบิลแล้ว')
+    showToast(`คืนสถานะบิลแล้ว${resultText(stock)}`)
   } catch (err) {
     toastError(err)
   }
@@ -1354,6 +1382,8 @@ export async function openSaleForEdit(id: number): Promise<void> {
 }
 
 export async function renderSalesView(): Promise<void> {
+  await refreshSaleStock()
+  if (!editingId) $('pos-subtitle').textContent = newBillSubtitle()
   void refreshItemIndex() // agreed names + best sellers for the item search
   void refreshCustomers() // customers from past bills, for the name / phone box
   void refreshPhoneFixBanner(() => void renderSalesView())
@@ -1362,8 +1392,9 @@ export async function renderSalesView(): Promise<void> {
   await renderDayList()
 }
 
-export function initSales(navigate: (view: string) => void): void {
+export function initSales(navigate: (view: string) => void, onStockChanged: () => void): void {
   goToView = navigate
+  stockChanged = onStockChanged
   renderBooks()
   input('pos-date').value = todayIso()
 

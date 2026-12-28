@@ -108,8 +108,8 @@ CREATE TABLE stock_movements (
     ),
     qty_change REAL NOT NULL,          -- BASE units; positive = in, negative = out
     unit_cost REAL,                    -- cost per BASE unit at time of movement
-    reference_type TEXT,               -- 'stock_receiving', 'transfer', 'stocktake', 'manual', 'bill'
-    reference_id INTEGER,              -- links to the source doc / TRANSFER pair / stocktake session / bill_imports row
+    reference_type TEXT,               -- 'stock_receiving', 'transfer', 'stocktake', 'manual', 'bill', 'sale'
+    reference_id INTEGER,              -- links to the source doc / TRANSFER pair / stocktake session / bill_imports row / order_docs row ('sale')
     note TEXT,
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     created_by INTEGER REFERENCES users(id)   -- who performed it
@@ -336,7 +336,11 @@ CREATE TABLE order_docs (
     transfer_time TEXT,
     -- v1.6.9: who sent it — PromptPay phone (digits only) and name on the slip
     transfer_phone TEXT,
-    transfer_name TEXT
+    transfer_name TEXT,
+    -- ตัดสต๊อกจากบิลขาย (option, off by default): set when the bill is CREATED while
+    -- the option is on. NULL = this bill never moves stock.
+    stock_from TEXT,                   -- start day of cutting (YYYY-MM-DD); earlier doc_date = no cut
+    stock_location_id INTEGER REFERENCES locations(id)
 );
 CREATE INDEX idx_order_docs_date ON order_docs(doc_date);
 
@@ -356,7 +360,9 @@ CREATE TABLE order_doc_lines (
     note TEXT,                         -- v1.6.3: per-line note
     -- v1.6.4: 1 = goods brought back, valued and taken off the bill.
     -- Stored with NEGATIVE qty and amount so report SUMs net them out.
-    is_return INTEGER NOT NULL DEFAULT 0
+    is_return INTEGER NOT NULL DEFAULT 0,
+    -- base units per sold unit when the line was saved; NULL = the line does not cut stock
+    stock_per_unit REAL
 );
 CREATE INDEX idx_order_doc_lines_order ON order_doc_lines(order_id);
 
@@ -468,6 +474,26 @@ CREATE TABLE item_name_skips (
 );
 CREATE INDEX idx_order_doc_lines_sale_item ON order_doc_lines(sale_item_id);
 CREATE INDEX idx_order_doc_lines_product ON order_doc_lines(product_id);
+
+-- ----------------------------------------------------------------------------
+-- ตัดสต๊อกจากบิลขาย (optional, off by default) — see src/main/ipc/saleStock.ts
+-- ----------------------------------------------------------------------------
+-- Shop-wide options, one JSON value per key ('sale_stock' = {enabled, locationId, from})
+CREATE TABLE app_settings (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL,
+    updated_by INTEGER REFERENCES users(id),
+    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+-- Which ledger row belongs to which bill, and which later stocktake already
+-- contains it. Kept beside the ledger so stock_movements rows are never updated.
+CREATE TABLE sale_stock_moves (
+    movement_id INTEGER PRIMARY KEY REFERENCES stock_movements(id),
+    order_id INTEGER NOT NULL REFERENCES order_docs(id),
+    counted_session_id INTEGER REFERENCES stocktake_sessions(id)
+);
+CREATE INDEX idx_sale_stock_moves_order ON sale_stock_moves(order_id);
+CREATE INDEX idx_stocktake_lines_product ON stocktake_lines(product_id);
 
 -- ----------------------------------------------------------------------------
 -- Trigger

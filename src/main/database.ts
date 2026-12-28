@@ -387,8 +387,8 @@ function runMigrations(): void {
 // ---------------------------------------------------------------------------
 // A sale IS a keyed-in order ticket: the paper form the shop writes by hand
 // (A69-0001) is typed into order_docs, so the ticket number stays the one key
-// that links paper and system. Money only — sales deliberately do NOT post
-// stock movements; stock is still corrected by the daily count (owner's call).
+// that links paper and system. Money only by default; cutting stock is an
+// option the owner can turn on (migrateSaleStock below, ipc/saleStock.ts).
 //
 // Cash / transfer / credit split is derived from payment_method + grand_total
 // in SQL (see sales.ts) instead of being stored, so it can never drift from
@@ -561,6 +561,42 @@ function migrateSales(): void {
   if (!nameCols.includes('orig_description')) d.exec('ALTER TABLE order_doc_lines ADD COLUMN orig_description TEXT')
   d.exec('CREATE INDEX IF NOT EXISTS idx_order_doc_lines_sale_item ON order_doc_lines(sale_item_id);')
   d.exec('CREATE INDEX IF NOT EXISTS idx_order_doc_lines_product ON order_doc_lines(product_id);')
+
+  migrateSaleStock()
+}
+
+// ---------------------------------------------------------------------------
+// Cutting stock from sales bills — optional, off by default (ipc/saleStock.ts)
+// ---------------------------------------------------------------------------
+// Every existing bill keeps stock_from = NULL and so never moves stock.
+//   app_settings      shop-wide options, one JSON value per key
+//   sale_stock_moves  which ledger row belongs to which bill, and which later
+//                     stocktake already contains it. Kept beside the ledger so
+//                     stock_movements rows themselves are never updated.
+function migrateSaleStock(): void {
+  const d = getDb()
+  d.exec(`
+    CREATE TABLE IF NOT EXISTS app_settings (
+      key TEXT PRIMARY KEY,
+      value TEXT NOT NULL,
+      updated_by INTEGER REFERENCES users(id),
+      updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    );
+    CREATE TABLE IF NOT EXISTS sale_stock_moves (
+      movement_id INTEGER PRIMARY KEY REFERENCES stock_movements(id),
+      order_id INTEGER NOT NULL REFERENCES order_docs(id),
+      counted_session_id INTEGER REFERENCES stocktake_sessions(id)
+    );
+    CREATE INDEX IF NOT EXISTS idx_sale_stock_moves_order ON sale_stock_moves(order_id);
+    CREATE INDEX IF NOT EXISTS idx_stocktake_lines_product ON stocktake_lines(product_id);
+  `)
+  const cols = (table: string): string[] =>
+    (d.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]).map((c) => c.name)
+  const docs = cols('order_docs')
+  if (!docs.includes('stock_from')) d.exec('ALTER TABLE order_docs ADD COLUMN stock_from TEXT')
+  if (!docs.includes('stock_location_id'))
+    d.exec('ALTER TABLE order_docs ADD COLUMN stock_location_id INTEGER REFERENCES locations(id)')
+  if (!cols('order_doc_lines').includes('stock_per_unit')) d.exec('ALTER TABLE order_doc_lines ADD COLUMN stock_per_unit REAL')
 }
 
 // The floor plan the owner drew, oriented the way it is actually seen when

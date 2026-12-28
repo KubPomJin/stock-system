@@ -7,8 +7,9 @@
 //   * A sale IS an order_docs row — the paper ticket number (A69-0001) is the
 //     key that ties the paper to the system. The order page and this page share
 //     the table and the number counter.
-//   * Money only: sales never touch stock_movements. Stock is still corrected by
-//     the daily count (owner's decision for the trial period).
+//   * Money only unless the owner turns on "ตัดสต๊อกจากบิลขาย". This file never
+//     writes stock_movements itself: every change to a bill calls
+//     syncSaleStock() (saleStock.ts), which does nothing while the option is off.
 //   * Cash / transfer / credit amounts are DERIVED in SQL from payment_method +
 //     grand_total (the fragments below) so they can never drift from the bill.
 //   * Once the owner has checked a day's cash-up, that day's bills are locked.
@@ -21,6 +22,7 @@ import { handle } from './helpers'
 import { isDayLocked, isIsoDate, round2, thaiDate } from './dayLock'
 import { expenseCashSummary, expenseTotals } from './expenses'
 import { resolveTypedName } from './itemNames'
+import { lineFactors, lineStockStatuses, markNewSale, syncSaleStock } from './saleStock'
 import { phoneDigits } from '../../shared/phone'
 import { BOOK_TYPES, counterKey, formatDocNumber, numberInUse, readCounter, syncCounterWithUsedNumber, yearPart } from './orders'
 import type {
@@ -34,6 +36,7 @@ import type {
   SaleFilter,
   SaleLineView,
   SalePayload,
+  SaleStockResult,
   SaleSheetView,
   DailyRow,
   SalePayMethod,
@@ -98,6 +101,9 @@ const SALE_SELECT = `
          (SELECT GROUP_CONCAT(x.doc_number, ', ') FROM
             (SELECT doc_number FROM order_doc_sheets WHERE order_id = o.id AND doc_number IS NOT NULL ORDER BY sheet_no) x
          ) AS sheetNumbers,
+         o.stock_from       AS stockFrom,
+         (SELECT name FROM locations WHERE id = o.stock_location_id) AS stockLocation,
+         (SELECT COUNT(*) FROM order_doc_lines l WHERE l.order_id = o.id AND l.product_id IS NOT NULL AND l.stock_per_unit IS NOT NULL) AS stockLineCount,
          o.created_at       AS createdAt,
          cu.display_name    AS createdBy,
          o.updated_at       AS updatedAt
@@ -192,7 +198,7 @@ function getSale(id: number): SaleView {
 
 /* ---------- save ---------- */
 
-function saveSale(p: SalePayload): { id: number; docNumber: string } {
+function saveSale(p: SalePayload): { id: number; docNumber: string; stock: SaleStockResult | null } {
   const user = getSession()!
   const db = getDb()
 
@@ -314,7 +320,7 @@ function saveSale(p: SalePayload): { id: number; docNumber: string } {
   // The ticket's own time: 'HH:MM' or nothing.
   const docTime = /^\d{2}:\d{2}$/.test(String(p.docTime ?? '').trim()) ? String(p.docTime).trim() : null
 
-  const run = db.transaction((): { id: number; docNumber: string } => {
+  const run = db.transaction((): ReturnType<typeof saveSale> => {
     // No-ticket bills keep the number they already have when edited; a new one
     // (or a paper bill switched to "no ticket") takes the next N number. Done
     // inside the transaction so two saves can't be handed the same number.
@@ -345,6 +351,7 @@ function saveSale(p: SalePayload): { id: number; docNumber: string } {
     }
 
     let id: number
+    let factorOf: ReturnType<typeof lineFactors>
     if (p.id) {
       const old = db
         .prepare(`SELECT o.voided, ${DAY} AS day, ${TRANSFER} AS transfer, o.transfer_status FROM order_docs o WHERE o.id = ?`)
@@ -397,6 +404,7 @@ function saveSale(p: SalePayload): { id: number; docNumber: string } {
         user.id,
         p.id
       )
+      factorOf = lineFactors(p.id) // reads the old lines, so before they go
       db.prepare('DELETE FROM order_doc_lines WHERE order_id = ?').run(p.id)
       db.prepare('DELETE FROM order_doc_sheets WHERE order_id = ?').run(p.id)
       id = p.id
@@ -438,11 +446,13 @@ function saveSale(p: SalePayload): { id: number; docNumber: string } {
             user.id
           ).lastInsertRowid
       )
+      markNewSale(id)
+      factorOf = lineFactors(id)
     }
 
     const ins = db.prepare(
-      `INSERT INTO order_doc_lines (order_id, line_no, product_id, sale_item_id, description, location_name, qty, unit_name, unit_price, amount, note, is_return, sheet_no)
-       VALUES (?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?)`
+      `INSERT INTO order_doc_lines (order_id, line_no, product_id, sale_item_id, description, location_name, qty, unit_name, unit_price, amount, note, is_return, sheet_no, stock_per_unit)
+       VALUES (?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?)`
     )
     lines.forEach((l, i) => {
       ins.run(
@@ -457,7 +467,8 @@ function saveSale(p: SalePayload): { id: number; docNumber: string } {
         sign(l) * l.amount,
         l.note || null,
         l.isReturn ? 1 : 0,
-        l.sheet
+        l.sheet,
+        factorOf(l.productId, l.unitName)
       )
     })
 
@@ -469,7 +480,7 @@ function saveSale(p: SalePayload): { id: number; docNumber: string } {
     }
 
     if (bookType) syncCounterWithUsedNumber(bookType, docNumber)
-    return { id, docNumber }
+    return { id, docNumber, stock: syncSaleStock(id, p.id ? 'แก้ไขบิล' : 'ขายตามบิล') }
   })
 
   return run()
@@ -501,6 +512,7 @@ function moveSalesDate(p: { ids: number[]; date: string }): { moved: number; clo
       assertDayOpen(row.day)
       fromDays.add(row.day)
       moved += upd.run(date, user.id, id).changes
+      syncSaleStock(id, 'ย้ายวันที่บิล')
     }
   })()
   // Days whose cash-up was already saved no longer match it — the cash-up page
@@ -919,11 +931,12 @@ export function registerSalesHandlers(): void {
                 unit_name AS unitName, unit_price AS unitPrice, amount, note, is_return AS isReturn, sheet_no AS sheet
          FROM order_doc_lines WHERE order_id = ? ORDER BY line_no`
       )
-      .all(id) as (Omit<SaleLineView, 'isReturn'> & { isReturn: number })[]
+      .all(id) as (Omit<SaleLineView, 'isReturn' | 'stock'> & { isReturn: number })[]
     const sheets = getDb()
       .prepare('SELECT sheet_no AS sheetNo, doc_number AS docNumber FROM order_doc_sheets WHERE order_id = ? ORDER BY sheet_no')
       .all(id) as SaleSheetView[]
-    return { sale, lines: lines.map((l) => ({ ...l, isReturn: l.isReturn === 1 })), sheets }
+    const stock = lineStockStatuses(id)
+    return { sale, lines: lines.map((l, i) => ({ ...l, isReturn: l.isReturn === 1, stock: stock[i] })), sheets }
   })
 
   handle('sales:save', 1, (payload: SalePayload) => saveSale(payload))
@@ -934,11 +947,13 @@ export function registerSalesHandlers(): void {
     const sale = getSale(p.id)
     if (sale.voided) throw new Error('บิลนี้ถูกยกเลิกไปแล้ว')
     assertDayOpen(sale.docDate)
-    getDb()
-      .prepare(
+    const db = getDb()
+    return db.transaction(() => {
+      db.prepare(
         'UPDATE order_docs SET voided = 1, void_reason = ?, voided_at = CURRENT_TIMESTAMP, voided_by = ? WHERE id = ?'
-      )
-      .run(reason, getSession()!.id, p.id)
+      ).run(reason, getSession()!.id, p.id)
+      return syncSaleStock(p.id, 'ยกเลิกบิล')
+    })()
   })
 
   // Same level as keying a bill: staff could already fix the date one bill at a time.
@@ -947,9 +962,11 @@ export function registerSalesHandlers(): void {
   handle('sales:restore', 2, (id: number) => {
     const sale = getSale(id)
     assertDayOpen(sale.docDate)
-    getDb()
-      .prepare('UPDATE order_docs SET voided = 0, void_reason = NULL, voided_at = NULL, voided_by = NULL WHERE id = ?')
-      .run(id)
+    const db = getDb()
+    return db.transaction(() => {
+      db.prepare('UPDATE order_docs SET voided = 0, void_reason = NULL, voided_at = NULL, voided_by = NULL WHERE id = ?').run(id)
+      return syncSaleStock(id, 'คืนสถานะบิล')
+    })()
   })
 
   handle('sales:transfers', 2, (filter: SaleFilter) =>

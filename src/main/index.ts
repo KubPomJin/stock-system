@@ -11,6 +11,7 @@ import { registerHistoryHandlers } from './ipc/history'
 import { registerExchangeHandlers } from './ipc/exchange'
 import { registerOrderHandlers } from './ipc/orders'
 import { registerSalesHandlers } from './ipc/sales'
+import { registerSaleStockHandlers } from './ipc/saleStock'
 import { registerExpenseHandlers } from './ipc/expenses'
 import { registerItemNameHandlers } from './ipc/itemNames'
 import { registerCustomerHandlers } from './ipc/customers'
@@ -76,6 +77,7 @@ if (!gotLock) {
     registerExchangeHandlers()
     registerOrderHandlers()
     registerSalesHandlers()
+    registerSaleStockHandlers()
     registerExpenseHandlers()
     registerItemNameHandlers()
     registerCustomerHandlers()

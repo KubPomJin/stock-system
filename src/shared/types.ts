@@ -431,9 +431,10 @@ export interface Api {
     nextNumbers(): Promise<BookNextNumber[]>
     list(filter: SaleFilter): Promise<SaleView[]>
     get(id: number): Promise<{ sale: SaleView; lines: SaleLineView[]; sheets: SaleSheetView[] }>
-    save(payload: SalePayload): Promise<{ id: number; docNumber: string }>
-    void(payload: { id: number; reason: string }): Promise<void>
-    restore(id: number): Promise<void>
+    // stock: null = this bill is not part of stock cutting
+    save(payload: SalePayload): Promise<{ id: number; docNumber: string; stock: SaleStockResult | null }>
+    void(payload: { id: number; reason: string }): Promise<SaleStockResult | null>
+    restore(id: number): Promise<SaleStockResult | null>
     moveDate(payload: { ids: number[]; date: string }): Promise<{ moved: number; closedDays: string[] }>
     transfers(filter: SaleFilter): Promise<SaleView[]>
     setTransferStatus(payload: { ids: number[]; status: TransferStatus; note: string }): Promise<{ changed: number }>
@@ -445,6 +446,10 @@ export interface Api {
     daily(payload: { year: number; month: number }): Promise<DailyRow[]>
     topProducts(payload: { dateFrom: string; dateTo: string; limit?: number }): Promise<ProductSalesRow[]>
     productTrend(payload: { year: number; key: string }): Promise<ProductTrendRow[]>
+  }
+  saleStock: {
+    get(): Promise<SaleStockSettings>
+    set(payload: { enabled: boolean; locationId: number; from: string }): Promise<SaleStockSettings>
   }
   expenses: {
     day(date: string): Promise<ExpenseDay>
@@ -744,9 +749,34 @@ export interface SaleView {
   voided: boolean
   voidReason: string | null
   lineCount: number
+  stockFrom: string | null // null = bill is not part of stock cutting
+  stockLocation: string | null
+  stockLineCount: number // lines matched to a product and unit
   createdAt: string
   createdBy: string | null
   updatedAt: string | null
+}
+
+// ตัดสต๊อกจากบิลขาย — see src/main/ipc/saleStock.ts
+export interface SaleStockSettings {
+  enabled: boolean
+  locationId: number // where goods leave from
+  locationName: string
+  from: string | null // first sale day that cuts (YYYY-MM-DD)
+}
+
+export type LineStockStatus =
+  | 'CUT' // in the ledger
+  | 'COUNTED' // sold before a stocktake of this product — the count already has it
+  | 'TYPED' // typed name / ชื่อขาย, no product behind it
+  | 'UNIT' // the unit is not one of the product's units
+  | 'LINKED_LATER' // given a product by the name clean-up after the bill was saved
+  | 'BEFORE' // sold before the day cutting starts
+
+export interface SaleStockResult {
+  moves: number // ledger rows written by this change
+  lines: LineStockStatus[] // empty on a voided bill
+  negative: string[] // products this change left below zero at the location
 }
 
 export interface SaleLineView {
@@ -760,6 +790,7 @@ export interface SaleLineView {
   note: string | null
   isReturn: boolean
   sheet: number
+  stock: LineStockStatus | null // null = the bill does not cut stock
 }
 
 export interface SaleSheetView {

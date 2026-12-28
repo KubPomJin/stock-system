@@ -103,6 +103,10 @@ const api: Api = {
     topProducts: (payload) => call('sales:topProducts', payload),
     productTrend: (payload) => call('sales:productTrend', payload)
   },
+  saleStock: {
+    get: () => call('saleStock:get'),
+    set: (payload) => call('saleStock:set', payload)
+  },
   expenses: {
     day: (date) => call('expenses:day', date),
     save: (payload) => call('expenses:save', payload),
